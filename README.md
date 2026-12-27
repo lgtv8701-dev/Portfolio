@@ -70,10 +70,22 @@ Copilot, GitHub and Apple ship as pure black and are inverted on dark tiles.
 
 ## Contact form
 
-`src/pages/Contact.tsx` has an `ENDPOINT` constant. Leave it empty and the form
-validates, then hands off to the mail client. Paste a Formspree URL in and it posts
-there instead. The phone number is assembled in JS on click, so it is not in the
-served HTML for scrapers to lift.
+The form posts to `/api/contact`, a Netlify Function that sends the message through
+[Resend](https://resend.com). The visitor's address goes in Reply-To.
+
+| Variable | Required | Default |
+|---|---|---|
+| `RESEND_API_KEY` | yes | none; without it every send answers 502 |
+| `CONTACT_TO` | no | `profile.email` |
+| `CONTACT_FROM` | no | `Portfolio <onboarding@resend.dev>` |
+
+The default sender only delivers to the address the Resend account was registered
+with. To send anywhere else, verify a domain in Resend and set `CONTACT_FROM` to an
+address on it. When a send fails, the reason is in the `contact` function's log.
+
+Build with `VITE_CONTACT_ENDPOINT=''` to hand visitors a mailto draft instead. The
+phone number is assembled in JS on click, so it is not in the served HTML for
+scrapers to lift.
 
 ## Deploy
 
@@ -118,8 +130,8 @@ HTML so it cannot drift. The same headers are served by `npm run dev` and
 `style={{…}}` prop. `require-trusted-types-for` is deliberately **not** set — it
 changes how the DOM accepts markup and nothing here is tested against it.
 
-If you wire up the contact form, add its origin to `connect-src` in
-`vite.config.ts` or the fetch will be blocked.
+The contact form posts to the site's own origin. If you point it at another host, add
+that origin to `connect-src` in `vite.config.ts` or the fetch will be blocked.
 
 ### Social card and icons
 

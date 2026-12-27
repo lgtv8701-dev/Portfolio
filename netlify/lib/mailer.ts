@@ -1,9 +1,17 @@
+import { profile } from '../../src/data/profile.ts';
 import type { ContactMessage } from './validate.ts';
 
 /** Anything that can deliver a message. Injected, so tests never send email. */
 export type Mailer = (message: ContactMessage) => Promise<void>;
 
 export class DeliveryError extends Error {}
+
+/**
+ * Resend's shared sender, usable without verifying a domain. It only delivers
+ * to the address the Resend account was registered with; set CONTACT_FROM to an
+ * address on a verified domain to lift that.
+ */
+const DEFAULT_FROM = 'Portfolio <onboarding@resend.dev>';
 
 /**
  * Delivery through Resend.
@@ -14,15 +22,16 @@ export class DeliveryError extends Error {}
  *
  * The visitor's address goes in Reply-To, never in From. Sending as them would
  * fail the sending domain's own SPF and get the whole lot junked.
+ *
+ * Only RESEND_API_KEY is required. CONTACT_TO defaults to the address already
+ * published on the contact page.
  */
 export function resendMailer(env: Record<string, string | undefined>): Mailer {
   return async (message) => {
     const key = env.RESEND_API_KEY;
-    const to = env.CONTACT_TO;
-    const from = env.CONTACT_FROM;
-    if (!key || !to || !from) {
-      throw new DeliveryError('RESEND_API_KEY, CONTACT_TO and CONTACT_FROM must all be set');
-    }
+    const to = env.CONTACT_TO || profile.email;
+    const from = env.CONTACT_FROM || DEFAULT_FROM;
+    if (!key) throw new DeliveryError('RESEND_API_KEY is not set');
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
