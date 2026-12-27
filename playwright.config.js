@@ -48,7 +48,7 @@ export default defineConfig({
       // The same handlers the deployed functions export, with a mailer that
       // records instead of sending. RESEND_API_KEY is deliberately not passed
       // through, so a stray key in the environment cannot put mail on the wire.
-      command: `node scripts/api-dev.mjs ${API_PORT}`,
+      command: `npm run api -- ${API_PORT}`,
       url: `${apiURL}/api/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
