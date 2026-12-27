@@ -80,14 +80,33 @@ export async function handleContact(req: Request, deps: Deps): Promise<Response>
   return json(202, { status: 'queued', id: crypto.randomUUID() });
 }
 
-/** GET /api/health — cheap enough to poll, useful enough to prove a deploy. */
-export function handleHealth(req: Request, env: Record<string, string | undefined>): Response {
+/**
+ * What Netlify Functions v2 passes as the second argument. Typed structurally
+ * rather than imported, so the backend still needs no dependencies.
+ */
+export type FunctionContext = { deploy?: { id?: string }; site?: { name?: string } };
+
+/**
+ * GET /api/health — cheap enough to poll, useful enough to prove a deploy.
+ *
+ * It reports the deploy, because the question this gets asked is almost always
+ * "is my change actually live?". COMMIT_REF is a BUILD variable and is not in
+ * the function's runtime environment, which is why this used to answer
+ * "unknown" on every deploy; context.deploy.id is available at runtime and
+ * identifies the deploy exactly.
+ */
+export function handleHealth(
+  req: Request,
+  env: Record<string, string | undefined>,
+  context: FunctionContext = {},
+): Response {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return json(405, { error: 'method_not_allowed' }, { allow: 'GET' });
   }
   return json(200, {
     status: 'ok',
     commit: env.COMMIT_REF ?? 'unknown',
+    deploy: context.deploy?.id ?? 'local',
     time: new Date().toISOString(),
   });
 }
