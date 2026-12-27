@@ -17,7 +17,19 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const site = (process.env.SITE_URL || '').replace(/\/+$/, '');
+/**
+ * The absolute origin for the sitemap, canonical and og:image.
+ *
+ * Netlify sets URL to the site's address and DEPLOY_PRIME_URL to a branch or
+ * preview deploy's own address, so neither needs configuring: a preview gets
+ * its own canonical rather than claiming to be production. SITE_URL overrides
+ * both, for building against a custom domain or locally.
+ *
+ * Trailing slashes are stripped, so https://example.com/ and
+ * https://example.com behave the same.
+ */
+const site = (process.env.SITE_URL || process.env.DEPLOY_PRIME_URL || process.env.URL || '')
+  .replace(/\/+$/, '');
 const abs = p => (site ? site + p : p);
 
 const projects = readFileSync(resolve(root, 'src/data/projects.ts'), 'utf8');

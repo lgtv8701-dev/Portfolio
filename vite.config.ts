@@ -185,7 +185,10 @@ function securityHeaders(): Plugin {
  * else still works without a domain.
  */
 function absoluteSocialUrls(): Plugin {
-  const site = (process.env.SITE_URL || '').replace(/\/+$/, '')
+  // Netlify supplies URL and DEPLOY_PRIME_URL, so this needs no configuring;
+  // SITE_URL overrides them for a custom domain or a local build.
+  const site = (process.env.SITE_URL || process.env.DEPLOY_PRIME_URL || process.env.URL || '')
+    .replace(/\/+$/, '')
   const targets: [RegExp, string][] = [
     [/(<meta property="og:image" content=")\/og\.png(")/, '/og.png'],
     [/(<meta name="twitter:image" content=")\/og\.png(")/, '/og.png'],
@@ -196,8 +199,8 @@ function absoluteSocialUrls(): Plugin {
     enforce: 'post',
     transformIndexHtml(html) {
       if (!site) {
-        this.warn('SITE_URL is not set, so og:image stays relative and link previews ' +
-          'will not render. Build with SITE_URL=https://your-domain.com to fix it.')
+        this.warn('No site URL: og:image stays relative and link previews will not ' +
+          'render. Netlify supplies URL automatically; elsewhere set SITE_URL.')
         return html
       }
       let out = html

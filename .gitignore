@@ -9,5 +9,15 @@ playwright-report/
 # live in this folder. Kept out of the repository deliberately.
 qa-audit/
 
+# Generated at build time by scripts/gen-seo.mjs from the deploy URL. Tracking
+# them would mean a diff every time the build runs against a different origin.
+public/sitemap.xml
+public/robots.txt
+public/llms.txt
+
+# Secrets belong in Netlify environment variables, never in the repo.
+.env
+.env.*
+
 # Local editor/tooling state
 *.log

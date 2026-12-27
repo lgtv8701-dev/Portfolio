@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-
-# The resume is meant to be found.
-Allow: /Nikhil_Mishra_SDET_QA_Resume.pdf
