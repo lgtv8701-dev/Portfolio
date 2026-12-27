@@ -11,7 +11,7 @@
     "test:headed": "playwright test --headed",
     "seo": "node scripts/gen-seo.mjs",
     "images": "node scripts/gen-images.mjs",
-    "api": "node scripts/api-dev.mjs",
+    "api": "tsx scripts/api-dev.mjs",
     "test:api": "playwright test --project=api"
   },
   "type": "module",
@@ -33,6 +33,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "simple-icons": "^16.41.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   },
