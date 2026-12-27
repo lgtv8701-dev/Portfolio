@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A second push to the same branch makes the first run irrelevant.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20          # matches "engines" and netlify.toml
+          cache: npm
+
+      - run: npm ci
+
+      # Type-checks src and netlify, generates robots.txt and llms.txt, builds.
+      # SITE_URL is deliberately absent: without it the build warns and skips the
+      # sitemap rather than publishing one for the wrong domain.
+      - name: Build
+        run: npm run build
+
+      - name: Check the contrast tokens still pass AA
+        run: node scripts/check-contrast.mjs
+
+      - uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Install browser system deps
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium firefox webkit
+
+      # Starts the preview server and the API (scripts/api-dev.mjs) itself, via
+      # the webServer entries in playwright.config.js. RESEND_API_KEY is not set
+      # here, so the mailer records instead of sending — CI must never put mail
+      # on the wire.
+      - name: Test
+        run: npm test
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

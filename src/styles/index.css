@@ -1,0 +1,145 @@
+/* fonts are self-hosted: no third-party request */
+@import '@fontsource/inter-tight/500.css';
+@import '@fontsource/inter-tight/600.css';
+@import '@fontsource/inter-tight/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+@import 'tailwindcss';
+
+@import './tokens.css';
+@import './glass.css';
+@import './app.css';
+@import './liquid.css';
+@import './flow.css';
+
+/* ── metric-matched fallbacks ────────────────────────────────────────────
+   Self-hosting removed the network round trip but not the swap reflow. Until
+   Inter Tight arrived the h1 was set in the system sans, which is wider, so the
+   headline wrapped to three lines and then snapped to two — a 40px jump that
+   dragged the whole page up. Measured CLS 0.44 from that single shift.
+
+   These faces wrap the local system sans in metrics scaled to match, so the
+   fallback occupies the same space as the real font and the swap moves nothing.
+   size-adjust is the ratio of advance widths measured at 100px.
+
+   There is a face per weight band because the h1 is 700, and a fallback that
+   declares no weight gets SYNTHETIC bold — Chrome smears the regular glyphs
+   wider, which is what made the first attempt at this still wrap to 3 lines.
+   Pointing the bold band at the real bold face is what fixes it.
+
+   Helvetica Neue is the widest candidate, so matching it leaves the fallback a
+   few tenths of a percent narrow on Windows (Arial) and Linux (Liberation
+   Sans). That is the safe direction: slightly narrow text never gains a line.
+
+   The ascent/descent overrides are the real font's metrics (0.97em / 0.24em)
+   divided by that same ratio, so they survive the scaling. */
+
+/* Inter Tight 500 2420.4 / Helvetica Neue 2459.6 = 98.41% */
+@font-face {
+  font-family: 'Inter Tight Fallback';
+  font-weight: 100 500;
+  src: local('Helvetica Neue'), local('Helvetica'), local('Arial'), local('Liberation Sans');
+  size-adjust: 98.41%;
+  ascent-override: 98.57%;
+  descent-override: 24.39%;
+  line-gap-override: 0%;
+}
+/* Inter Tight 700 2543.0 / Helvetica Neue Bold 2636.6 = 96.45% */
+@font-face {
+  font-family: 'Inter Tight Fallback';
+  font-weight: 600 900;
+  src: local('Helvetica Neue Bold'), local('HelveticaNeue-Bold'), local('Helvetica Bold'),
+       local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  size-adjust: 96.45%;
+  ascent-override: 100.57%;
+  descent-override: 24.88%;
+  line-gap-override: 0%;
+}
+
+/* Inter 400 2619.6 / Helvetica Neue 2459.6 = 106.51% */
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 100 500;
+  src: local('Helvetica Neue'), local('Helvetica'), local('Arial'), local('Liberation Sans');
+  size-adjust: 106.51%;
+  ascent-override: 91.07%;
+  descent-override: 22.53%;
+  line-gap-override: 0%;
+}
+/* Inter 600 2685.3 / Helvetica Neue Bold 2636.6 = 101.85% */
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 600 900;
+  src: local('Helvetica Neue Bold'), local('HelveticaNeue-Bold'), local('Helvetica Bold'),
+       local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  size-adjust: 101.85%;
+  ascent-override: 95.24%;
+  descent-override: 23.56%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --font-sans: Inter, 'Inter Fallback', -apple-system, system-ui, sans-serif;
+  --font-display: 'Inter Tight', 'Inter Tight Fallback', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--w1);
+  color: var(--txt);
+  font: 400 16px/1.6 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* No overflow-x: hidden here. It makes body a scroll container in WebKit
+     (window.scrollY stays 0) and it hides real layout bugs rather than fixing
+     them — the backdrop is clipped by .backdrop instead. */
+  transition: background .45s cubic-bezier(.4, 0, .2, 1), color .45s cubic-bezier(.4, 0, .2, 1);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -.028em;
+  line-height: 1.14;
+}
+
+a { color: inherit; }
+
+.mono {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* keyboard users must be able to see where they are */
+:focus-visible {
+  outline: 2px solid var(--acc-fill);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.skip-link {
+  position: absolute; left: 50%; top: 8px; transform: translateX(-50%) translateY(-200%);
+  z-index: 200; padding: 10px 18px; border-radius: 999px;
+  background: var(--acc-fill); color: #fff; font-size: 14px; font-weight: 500;
+  text-decoration: none; transition: transform .2s;
+}
+.skip-link:focus { transform: translateX(-50%) translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}

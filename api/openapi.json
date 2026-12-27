@@ -1,0 +1,156 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Portfolio API",
+    "version": "1.0.0",
+    "summary": "The two endpoints behind the portfolio's /api",
+    "description": "The contact form's backend, and a health check for monitoring.\n\nWritten against the Web platform's Request/Response, deployed as Netlify Functions, and served from the site's own origin so the existing `connect-src 'self'` CSP needs no change.\n\nThis document is the contract, and it is JSON rather than YAML for one reason: tests/api.spec.js imports it and validates every response against the schemas below. A spec the tests cannot read is a spec that drifts.",
+    "license": { "name": "MIT" }
+  },
+  "servers": [
+    { "url": "http://localhost:8899/api", "description": "local (scripts/api-dev.mjs)" }
+  ],
+  "paths": {
+    "/contact": {
+      "post": {
+        "operationId": "submitContact",
+        "summary": "Submit the contact form",
+        "description": "Returns 202, not 200: the message has been handed to an email provider, and whether it reaches an inbox is not known at this point.\n\nRequests whose honeypot field is filled also receive 202 and are silently dropped — an error would tell a bot which check it failed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ContactRequest" },
+              "examples": {
+                "typical": {
+                  "value": {
+                    "name": "Jane Doe",
+                    "email": "jane@example.com",
+                    "message": "I'd like to talk about an SDET role on our platform team."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted for delivery",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Accepted" } } }
+          },
+          "400": {
+            "description": "Body was not a JSON object, or a field failed validation",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } }
+          },
+          "405": {
+            "description": "Method other than POST",
+            "headers": { "Allow": { "required": true, "schema": { "type": "string" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": {
+            "description": "More than 5 requests from one address in an hour",
+            "headers": { "Retry-After": { "required": true, "schema": { "type": "integer" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RateLimited" } } }
+          },
+          "502": {
+            "description": "The email provider rejected or failed the request",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Liveness",
+        "description": "Cheap enough to poll from a monitor; proves a deploy from outside.",
+        "responses": {
+          "200": {
+            "description": "Alive",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+          },
+          "405": {
+            "description": "Method other than GET or HEAD",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ContactRequest": {
+        "type": "object",
+        "required": ["name", "email", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+          "website": {
+            "type": "string",
+            "maxLength": 0,
+            "description": "Honeypot. Hidden from people; must be empty. A non-empty value means the sender is automated, and the request is accepted and discarded."
+          }
+        }
+      },
+      "Accepted": {
+        "type": "object",
+        "required": ["status", "id"],
+        "additionalProperties": false,
+        "properties": {
+          "status": { "type": "string", "const": "queued" },
+          "id": { "type": "string", "format": "uuid" }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["error", "fields"],
+        "additionalProperties": false,
+        "properties": {
+          "error": { "type": "string", "const": "validation_failed" },
+          "fields": {
+            "type": "object",
+            "description": "Keyed by field name so the client can mark the right input aria-invalid without matching on message text. The key `body` is used when the request was not a JSON object at all.",
+            "additionalProperties": { "type": "string" },
+            "minProperties": 1
+          }
+        }
+      },
+      "RateLimited": {
+        "type": "object",
+        "required": ["error", "retryAfter"],
+        "additionalProperties": false,
+        "properties": {
+          "error": { "type": "string", "const": "rate_limited" },
+          "retryAfter": { "type": "integer" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": ["method_not_allowed", "payload_too_large", "delivery_failed", "not_found"]
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": ["status", "commit", "time"],
+        "additionalProperties": false,
+        "properties": {
+          "status": { "type": "string", "const": "ok" },
+          "commit": { "type": "string" },
+          "time": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,256 @@
+/* ═══════════════════════════════════════════════════════════
+   Interactive automation explainer.
+
+   The stages orbit a live runner card, joined by dashed wires with
+   travelling packets. Moving the cursor tilts the whole scene and each
+   node drifts by its own depth, which is what sells it as layered rather
+   than flat. Below it, the race is the argument for automation in one
+   picture: the same checks, done by hand.
+
+   Composition after the reference supplied in the brief.
+   ═══════════════════════════════════════════════════════════ */
+
+.flowx { display: grid; gap: 18px; }
+
+/* ── toolbar — outside the card ─────────────────── */
+.flowx-bar { display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; }
+.flowx-title { font-size: clamp(17px, 2vw, 21px); letter-spacing: -.025em; }
+.flowx-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+.flowx-actions .btn { font-size: 13px; padding: 9px 15px; }
+.flowx-actions .btn[aria-pressed="true"] { box-shadow: 0 0 0 .5px var(--hairline),
+  inset 0 1px 0 var(--spec1), 0 0 0 2px var(--acc-soft); }
+
+/* ── stage ──────────────────────────────────────── */
+.flowx-stage { position: relative; height: clamp(430px, 46vw, 530px);
+  perspective: 1100px; transform-style: preserve-3d; }
+
+.flowx-halo { position: absolute; pointer-events: none; left: 50%; top: 48%; width: 62%; height: 58%;
+  transform: translate(-50%, -50%) rotate(-13deg);
+  border: 1px solid var(--spec1); border-radius: 50%;
+  box-shadow: 0 0 60px rgba(118, 105, 232, .09), inset 0 0 40px var(--spec2);
+  animation: halo-spin 26s linear infinite; }
+.flowx-halo::before, .flowx-halo::after { content: ''; position: absolute;
+  inset: 22px -22px; border: 1px dashed var(--hairline); border-radius: 50%;
+  transform: rotate(28deg); }
+.flowx-halo::after { inset: 44px -42px; transform: rotate(-21deg); }
+@keyframes halo-spin { to { transform: translate(-50%, -50%) rotate(347deg); } }
+
+.flowx-wires { position: absolute; inset: 0; width: 100%; height: 100%;
+  overflow: visible; pointer-events: none; }
+.flowx-wires .line { fill: none; stroke: url(#wireFlow); stroke-width: 2;
+  stroke-linecap: round; stroke-dasharray: 5 10; opacity: .75;
+  animation: wire-flow 2.2s linear infinite; }
+.flowx-wires .glow { fill: none; stroke: url(#wireFlow); stroke-width: 9;
+  opacity: .1; filter: blur(4px); }
+@keyframes wire-flow { to { stroke-dashoffset: -60; } }
+.flowx-wires .packet { fill: var(--w1); stroke: var(--acc-fill); stroke-width: 2; }
+.no-flow .flowx-wires .line, .no-flow .flowx-wires .packet animateMotion,
+.no-flow .flowx-halo { animation-play-state: paused; }
+
+/* ── runner card ────────────────────────────────── */
+.flowx-core { position: absolute; left: 50%; top: 50%; width: min(430px, 56%);
+  transform: translate(-50%, -50%) translateZ(50px);
+  border-radius: 20px; overflow: hidden;
+  background:
+    radial-gradient(300px circle at var(--mx, 50%) var(--my, 0%), var(--card-glow), transparent 68%),
+    radial-gradient(130% 120% at 50% -10%, var(--card-edge) 0%, transparent 44%),
+    linear-gradient(176deg, var(--card-top) 0%, transparent 40%, var(--card-floor) 100%),
+    var(--mat2);
+  box-shadow: var(--sh), inset 0 1px 0 var(--card-inner),
+              inset 0 0 24px -9px var(--card-edge);
+  -webkit-backdrop-filter: blur(26px) saturate(215%) brightness(1.06);
+  backdrop-filter: blur(26px) saturate(215%) brightness(1.06);
+  animation: core-float 6s ease-in-out infinite; }
+.flowx-core::before { content: ''; position: absolute; inset: 0; border-radius: inherit;
+  padding: 1px; pointer-events: none;
+  background: linear-gradient(150deg, var(--spec1), var(--spec2) 38%, var(--spec3) 72%, var(--spec1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude; }
+@keyframes core-float { 50% { transform: translate(-50%, calc(-50% - 9px)) translateZ(50px); } }
+.no-flow .flowx-core { animation-play-state: paused; }
+
+.flowx-core-head { display: flex; align-items: center; gap: 10px;
+  padding: 13px 15px; border-bottom: 1px solid var(--hairline); }
+.flowx-chrome { display: flex; gap: 6px; flex: none; }
+.flowx-chrome i { width: 9px; height: 9px; border-radius: 50%;
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12); }
+.flowx-core-head .t { font-size: 10.5px; color: var(--fnt); margin-right: auto;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flowx-status { display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+  background: var(--pass-soft); color: var(--pass); transition: .3s; }
+.flowx-status.running { background: var(--acc-soft); color: var(--acc); }
+.flowx-status.idle { background: var(--tile); color: var(--mut); }
+.flowx-status .dot { width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; box-shadow: none; }
+
+.flowx-metrics { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px 15px 10px; }
+.flowx-metrics > div { padding: 0 11px; border-right: 1px solid var(--hairline); min-width: 0; }
+.flowx-metrics > div:first-child { padding-left: 0; }
+.flowx-metrics > div:last-child { border-right: 0; }
+.flowx-metrics small { display: block; font-size: 9px; letter-spacing: .12em;
+  color: var(--fnt); margin-bottom: 4px; }
+.flowx-metrics strong { font-family: var(--font-display); font-size: 23px;
+  font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+
+.flowx-progress { height: 4px; margin: 0 15px 11px; border-radius: 999px;
+  background: var(--track); overflow: hidden; }
+.flowx-progress i { display: block; height: 100%; border-radius: inherit;
+  background: var(--pass); transition: width .45s cubic-bezier(.4, 0, .2, 1); }
+.flowx-progress i.busy { background: linear-gradient(90deg, var(--acc-fill), #22D3EE);
+  background-size: 200% 100%; animation: flow-sweep 1.1s linear infinite; }
+@keyframes flow-sweep { to { background-position: -200% 0; } }
+
+.flowx-specs { list-style: none; display: grid; gap: 8px; padding: 0 15px 15px; }
+.flowx-specs li { display: flex; align-items: center; gap: 8px; font-size: 11px;
+  min-width: 0; transition: opacity .3s; }
+.flowx-specs li.waiting, .flowx-specs li.idle { opacity: .35; }
+.flowx-specs .mark { flex: none; width: 14px; height: 14px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 8px; font-weight: 700;
+  background: var(--track); color: var(--fnt); transition: .3s; }
+.flowx-specs li.done .mark { background: var(--pass-soft); color: var(--pass); }
+.flowx-specs .nm { color: var(--mut); flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flowx-specs .ms { color: var(--fnt); flex: none; }
+
+/* ── orbiting nodes ─────────────────────────────── */
+.flowx-nodes { position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform var(--stage-tilt-t, .25s) ease-out; }
+/* instant while the pointer is in the scene, eased on the way back to flat */
+.flowx-stage:hover .flowx-nodes { --stage-tilt-t: 0s; }
+.fnode { position: absolute; display: flex; align-items: center; gap: 10px;
+  min-width: 152px; max-width: 46%; padding: 10px 13px; border-radius: 16px;
+  cursor: pointer; text-align: left; font: inherit; color: var(--txt);
+  background:
+    radial-gradient(160px circle at var(--mx, 50%) var(--my, 0%), var(--card-glow), transparent 70%),
+    radial-gradient(130% 125% at 50% -12%, var(--card-edge) 0%, transparent 46%),
+    linear-gradient(176deg, var(--card-top) 0%, transparent 44%, var(--card-floor) 100%),
+    var(--mat2);
+  border: 1px solid transparent;
+  box-shadow: 0 0 0 .5px var(--hairline), inset 0 1px 0 var(--card-inner),
+              inset 0 0 18px -7px var(--card-edge),
+              0 14px 32px -14px rgba(28, 33, 74, .35);
+  -webkit-backdrop-filter: blur(18px) saturate(200%);
+  backdrop-filter: blur(18px) saturate(200%);
+  transition: transform .25s cubic-bezier(.34, 1.26, .48, 1),
+              box-shadow .25s, border-color .25s,
+              translate var(--node-par-t, .22s) ease-out;
+  animation: node-float 5s ease-in-out infinite; }
+.no-flow .fnode { animation-play-state: paused; }
+.flowx-stage:hover .fnode { --node-par-t: 0s; }
+@keyframes node-float { 50% { transform: translateY(-9px); } }
+/* The scene settles as soon as the pointer enters it. Drifting targets are
+   genuinely hard to click, and the motion is there for an idle page, not for
+   someone who has already engaged with it. */
+.flowx-stage:hover .fnode,
+.flowx-stage:focus-within .fnode { animation-play-state: paused; }
+.fnode:hover, .fnode:focus-visible { border-color: var(--acc-fill);
+  animation-play-state: paused;
+  box-shadow: 0 0 0 .5px var(--hairline), inset 0 1px 0 var(--spec1),
+              0 20px 42px -16px rgba(28, 33, 74, .45); }
+.fnode.is-open { animation-play-state: paused; }
+.fnode.is-open { border-color: var(--acc-fill);
+  box-shadow: 0 0 0 3px var(--acc-soft), 0 20px 42px -16px rgba(28, 33, 74, .45); }
+.fnode strong { display: block; font-size: 12.5px; letter-spacing: -.015em;
+  white-space: nowrap; }
+.fnode small { display: block; margin-top: 2px; font-size: 10px; color: var(--fnt);
+  white-space: nowrap; }
+.ftext { min-width: 0; }
+
+.fglyph { display: grid; place-items: center; width: 30px; height: 30px; flex: none;
+  border-radius: 10px; background: var(--tile);
+  box-shadow: 0 0 0 .5px var(--hairline), inset 0 1px 0 var(--spec1); }
+.fglyph svg { width: 17px; height: 17px; }
+.fnode.is-lit .fglyph { box-shadow: 0 0 0 .5px rgba(4, 107, 77, .3),
+  inset 0 1px 0 var(--spec1), 0 0 0 3px var(--pass-soft); }
+
+/* slots — three a side, clear of the card */
+.s-tl { left: 0; top: 4%; animation-delay: -.2s; }
+.s-ml { left: 0; top: 43%; animation-delay: -1.6s; }
+.s-bl { left: 0; bottom: 6%; animation-delay: -2.8s; }
+.s-tr { right: 0; top: 4%; animation-delay: -1.1s; }
+.s-mr { right: 0; top: 43%; animation-delay: -2.3s; }
+.s-br { right: 0; bottom: 6%; animation-delay: -3.4s; }
+
+.flowx-hint { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%);
+  font-size: 11.5px; color: var(--fnt); white-space: nowrap; }
+.flowx-hint span { color: var(--acc); }
+
+/* ── legend ─────────────────────────────────────── */
+.flowx-legend { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;
+  font-size: 11.5px; color: var(--fnt); }
+.flowx-legend span { display: flex; align-items: center; gap: 6px; }
+.flowx-legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--acc-fill); }
+.flowx-legend .t-api i { background: #22D3EE; }
+.flowx-legend .t-ai i { background: var(--pass); }
+
+/* ── explanation ────────────────────────────────── */
+.flowx-detail { padding: 20px; }
+.flowx-detail h3 { font-size: 16px; margin-bottom: 8px; }
+.flowx-detail p { font-size: 14.5px; line-height: 1.6; color: var(--mut); }
+.flowx-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.vs-col { display: block; padding: 12px 14px; border-radius: 12px;
+  font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+.vs-col em { display: block; font-style: normal; font-weight: 600; font-size: 10.5px;
+  letter-spacing: .09em; text-transform: uppercase; margin-bottom: 5px; }
+.vs-manual { background: rgba(180, 83, 9, .08); }
+.vs-manual em { color: #92400E; }
+[data-theme="dark"] .vs-manual { background: rgba(251, 191, 36, .1); }
+[data-theme="dark"] .vs-manual em { color: #FCD34D; }
+.vs-auto { background: var(--pass-soft); }
+.vs-auto em { color: var(--pass); }
+
+/* ── the race ───────────────────────────────────── */
+.flowx-race { padding: 20px; }
+.flowx-race h3 { font-size: 14px; margin-bottom: 14px; }
+.race { display: grid; gap: 10px; }
+.race-row { display: grid; grid-template-columns: 76px 1fr 78px; gap: 12px; align-items: center; }
+.race-label { font-size: 12px; color: var(--mut); }
+.race-bar { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.race-bar i { display: block; height: 100%; width: 100%;
+  transform: scaleX(0); transform-origin: left; }
+.race-bar i.manual { background: linear-gradient(90deg, #D97706, #F59E0B); }
+.race-bar i.auto { background: linear-gradient(90deg, var(--pass), #34D399); }
+.race-time { font-size: 12px; color: var(--txt); text-align: right; font-weight: 500; }
+/* the point: automation completes while by-hand has barely started */
+.race.is-running i.auto { animation: race-auto 2.6s cubic-bezier(.3, .9, .4, 1) forwards; }
+.race.is-running i.manual { animation: race-manual 2.6s linear forwards; }
+@keyframes race-auto { to { transform: scaleX(1); } }
+@keyframes race-manual { to { transform: scaleX(.03); } }
+.race-note { font-size: 12.5px; color: var(--mut); margin-top: 12px; line-height: 1.55; }
+.race-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.race-facts span { display: block; padding: 11px 13px; border-radius: 12px;
+  background: var(--tile); border: 1px solid var(--hairline); }
+.race-facts strong { display: block; font-family: var(--font-display); font-size: 17px;
+  font-weight: 700; letter-spacing: -.03em; }
+.race-facts small { display: block; font-size: 11px; color: var(--fnt); margin-top: 3px; }
+
+/* ── narrow: the constellation cannot hold, so stack it ── */
+@media (max-width: 900px) {
+  .flowx-stage { height: auto; perspective: none; display: grid; gap: 12px; }
+  .flowx-halo, .flowx-wires, .flowx-hint { display: none; }
+  .flowx-core { position: static; width: 100%; transform: none; animation: none; }
+  .flowx-nodes { position: static; display: grid; gap: 10px;
+    grid-template-columns: 1fr 1fr; transform: none; }
+  .fnode { position: static; min-width: 0; max-width: none; width: 100%;
+    animation: none; translate: none !important; }
+  .fnode strong, .fnode small { white-space: normal; }
+  .flowx-vs, .race-facts { grid-template-columns: 1fr; }
+  .race-row { grid-template-columns: 58px 1fr 74px; gap: 8px; }
+  .flowx-bar { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 460px) {
+  .flowx-nodes { grid-template-columns: 1fr; }
+  .flowx-detail, .flowx-race { padding: 16px; }
+  .flowx-actions .btn { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flowx-nodes { transform: none; }
+  .fnode { translate: none !important; }
+  .race.is-running i.auto { transform: scaleX(1); animation: none; }
+  .race.is-running i.manual { transform: scaleX(.03); animation: none; }
+}

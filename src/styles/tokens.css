@@ -1,0 +1,130 @@
+/* ═══════════════════════════════════════════════════════════
+   Design tokens. Every value is a custom property on [data-theme],
+   so no component ever branches on the theme.
+   Text colours are tuned so the worst case — a panel sitting over
+   the most saturated part of the backdrop — still clears WCAG AA.
+   See scripts/check-contrast.mjs.
+   ═══════════════════════════════════════════════════════════ */
+
+:root[data-theme="light"] {
+  --w1: #F4F5F9;  --w2: #EBEDF5;  --w3: #E3E7F1;
+
+  --blob1: #5B6CFF; --blob2: #35C2E0; --blob3: #9E6BF5; --blob4: #6E7BFF;
+  --bop: .44;  --bblur: 84px;
+  --mesh: rgba(99, 102, 241, .07);
+
+  /* Clear, not frosted. Apple's controls let the wallpaper read straight
+     through; a .66 white fill was reading as white plastic. Text colours
+     below are tuned for this value — see scripts/check-contrast.mjs. */
+  --mat: rgba(255, 255, 255, .38);
+  --mat2: rgba(255, 255, 255, .50);
+  --mat-thin: rgba(255, 255, 255, .24);
+  --tile: rgba(255, 255, 255, .42);
+  --overlay: #FAFBFE;
+  /* layered fill: a top sheen and a cursor-following glow over the base tint */
+  --card-top: rgba(255, 255, 255, .58);
+  --card-glow: rgba(255, 255, 255, .45);
+  --card-inner: rgba(255, 255, 255, .92);
+  /* brightens the interior near the edge so the fill blends into the rim
+     instead of meeting it at a hard seam */
+  --card-edge: rgba(255, 255, 255, .92);
+  --card-floor: rgba(28, 33, 74, .07);
+
+  /* The rim is the defining feature: bright the whole way round, brightest
+     at the top-left. It never fades out, or the edge disappears. */
+  --spec1: rgba(255, 255, 255, 1);
+  --spec2: rgba(255, 255, 255, .58);
+  --spec3: rgba(255, 255, 255, .40);
+  --spec-base: rgba(9, 12, 24, .05);
+  --hairline: rgba(9, 12, 24, .07);
+
+  /* four layers: hairline, contact, mid lift, wide ambient. In the light
+     theme this is what separates a pane from the page. */
+  --sh: 0 0 0 .5px rgba(9, 12, 24, .06),
+        0 2px 4px -1px rgba(28, 33, 74, .10),
+        0 12px 24px -8px rgba(28, 33, 74, .20),
+        0 32px 60px -24px rgba(28, 33, 74, .26);
+  --sh-lift: 0 0 0 .5px rgba(9, 12, 24, .08),
+        0 4px 8px -2px rgba(28, 33, 74, .14),
+        0 20px 36px -12px rgba(28, 33, 74, .26),
+        0 48px 80px -28px rgba(28, 33, 74, .32);
+
+  --txt: #0B0D14;  --mut: #434A5D;  --fnt: #4A5165;
+  --acc: #4338CA;  --acc-fill: #4F46E5;  --acc-soft: rgba(79, 70, 229, .08);
+  --pass: #045A40; --pass-soft: rgba(4, 90, 64, .12);
+  --track: rgba(9, 12, 24, .07);
+  /* The monogram is a brand mark, so it does NOT shift with the theme —
+     the same three stops render identically in light and dark. */
+  --sigil-1: #8A62FF; --sigil-2: #5B3DE8; --sigil-3: #6A2FC9;
+  /* Liquid-glass lettering. The highlight ABOVE the glyph is what sells it:
+     without it the shadows below read as a smear rather than a raised edge. */
+  /* plus-lighter ADDS: on a pale bar a .95 core pushed the glyphs to pure
+     white and the name vanished as the glint crossed it. This brightens the
+     letters without erasing them. */
+  --sheen: rgba(255, 255, 255, .46); --sheen-soft: rgba(255, 255, 255, .15);
+  /* the 3D toggle: a pale, glossy channel with a near-white knob */
+  --tgl-track: linear-gradient(180deg, #B4CBE2 0%, #D8E5F2 100%);
+  --tgl-knob: linear-gradient(180deg, #FFFFFF 0%, #D4E1EE 100%);
+  --tgl-in: rgba(39, 61, 88, .42);
+  --tgl-rim: rgba(255, 255, 255, .85);
+  --tgl-knob-sh: rgba(32, 52, 78, .45);
+  /* Opaque, and it has to be. The panel covers page content rather than the
+     backdrop, and a nested backdrop-filter inside the nav's own does not blur
+     what is behind it — so any transparency shows the page SHARP. Even at .94
+     the 44px hero headline was still legible through it: 6% of something that
+     big and bold is plenty. The glass here is the specular rim, the top sheen
+     and the shadow, which is how the light theme gets its depth everywhere
+     else anyway. */
+  --menu-glass: #FAFBFE;
+  --wm-hi: rgba(255, 255, 255, .92);
+  --wm-lo: rgba(91, 61, 232, .34);
+  --wm-mid: rgba(91, 61, 232, .16);
+  --wm-sh: rgba(28, 33, 74, .20);
+}
+
+:root[data-theme="dark"] {
+  --w1: #09090C;  --w2: #0E0F14;  --w3: #14151C;
+
+  --blob1: #4F46E5; --blob2: #0891B2; --blob3: #7C3AED; --blob4: #4338CA;
+  --bop: .46;  --bblur: 88px;
+  --mesh: rgba(255, 255, 255, .05);
+
+  --mat: rgba(255, 255, 255, .085);
+  --mat2: rgba(255, 255, 255, .12);
+  --mat-thin: rgba(255, 255, 255, .05);
+  --tile: rgba(255, 255, 255, .075);
+  --overlay: #171822;
+  --card-top: rgba(255, 255, 255, .09);
+  --card-glow: rgba(165, 180, 252, .12);
+  --card-inner: rgba(255, 255, 255, .20);
+  --card-edge: rgba(255, 255, 255, .22);
+  --card-floor: rgba(0, 0, 0, .35);
+
+  --spec1: rgba(255, 255, 255, .62);
+  --spec2: rgba(255, 255, 255, .24);
+  --spec3: rgba(255, 255, 255, .14);
+  --spec-base: rgba(0, 0, 0, .35);
+  --hairline: rgba(255, 255, 255, .09);
+
+  --sh: 0 0 0 .5px rgba(255, 255, 255, .06), 0 10px 20px -12px rgba(0, 0, 0, .6),
+        0 28px 56px -28px rgba(0, 0, 0, .7);
+  --sh-lift: 0 0 0 .5px rgba(255, 255, 255, .1), 0 18px 32px -14px rgba(0, 0, 0, .65),
+        0 42px 72px -32px rgba(0, 0, 0, .75);
+
+  --txt: #F5F5F7;  --mut: #CDD2DB;  --fnt: #C2C7D3;
+  --acc: #A5B4FC;  --acc-fill: #5D5FEA;  --acc-soft: rgba(129, 140, 248, .12);
+  --pass: #34D399; --pass-soft: rgba(52, 211, 153, .12);
+  --track: rgba(255, 255, 255, .09);
+  --sigil-1: #8A62FF; --sigil-2: #5B3DE8; --sigil-3: #6A2FC9;
+  --sheen: rgba(255, 255, 255, .62); --sheen-soft: rgba(167, 139, 250, .22);
+  --tgl-track: linear-gradient(180deg, #101015 0%, #1F1F28 100%);
+  --tgl-knob: linear-gradient(180deg, #4A4A57 0%, #202028 100%);
+  --tgl-in: rgba(0, 0, 0, .75);
+  --tgl-rim: rgba(255, 255, 255, .10);
+  --tgl-knob-sh: rgba(0, 0, 0, .65);
+  --menu-glass: #171822;
+  --wm-hi: rgba(255, 255, 255, .30);
+  --wm-lo: rgba(0, 0, 0, .62);
+  --wm-mid: rgba(138, 98, 255, .30);
+  --wm-sh: rgba(0, 0, 0, .55);
+}

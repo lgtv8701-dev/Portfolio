@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nikhil Mishra — SDET &amp; AI QA Automation Engineer</title>
+    <meta name="description" content="SDET and AI QA automation engineer. Playwright, Appium and Selenium frameworks for fintech and large-scale consumer platforms." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#F4F5F9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14151C" media="(prefers-color-scheme: dark)" />
+
+    <!-- Social preview. Scrapers do not run JavaScript, so these are the static
+         values every route shares; per-route cards need prerendering. The build
+         rewrites the relative URLs below to absolute ones from SITE_URL, which
+         LinkedIn and X both require. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nikhil Mishra" />
+    <meta property="og:title" content="Nikhil Mishra — SDET &amp; AI QA Automation Engineer" />
+    <meta property="og:description" content="Test automation for systems where failure is expensive. Playwright, Appium and Selenium across consumer platforms at scale and a digital-asset banking stack." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Nikhil Mishra — test automation for systems where failure is expensive." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nikhil Mishra — SDET &amp; AI QA Automation Engineer" />
+    <meta name="twitter:description" content="Test automation for systems where failure is expensive. Playwright, Appium and Selenium across consumer platforms at scale and a digital-asset banking stack." />
+    <meta name="twitter:image" content="/og.png" />
+    <script>
+      // set the theme before first paint so there is no flash
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('theme') } catch (e) {}
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        // The app decides scroll position on navigation; without this, Firefox,
+        // WebKit and mobile Safari restore the previous offset on a full load.
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

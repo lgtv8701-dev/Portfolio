@@ -1,0 +1,29 @@
+# Nikhil Mishra — SDET & AI QA Automation Engineer
+
+> Four and a half years building test automation for systems where failure is
+> expensive: consumer platforms at Meta scale and the MidChains digital-asset
+> banking stack. Playwright, Appium and Selenium frameworks, API coverage, and
+> CI/CD. Based in Delhi, India. Open to SDET and AI QA roles.
+
+This is a personal portfolio. It is a static site with no API and no user accounts.
+
+## Pages
+
+- [Home](/): headline summary and an interactive explainer of how an automated suite runs.
+- [Work](/work): five client case studies, filterable by domain.
+- [Skills](/skills): tools, frameworks and the four areas owned end to end.
+- [Experience](/experience): roles, clients and education in date order.
+- [About](/about): background, measured outcomes, awards and certifications.
+- [Contact](/contact): email, phone, LinkedIn and a contact form.
+
+## Case studies
+
+- [midchains](/work/midchains): context, constraint, approach and outcome.
+- [meta](/work/meta): context, constraint, approach and outcome.
+- [scalong-org-gpt](/work/scalong-org-gpt): context, constraint, approach and outcome.
+- [bajaj-healthcare](/work/bajaj-healthcare): context, constraint, approach and outcome.
+- [yes-bank](/work/yes-bank): context, constraint, approach and outcome.
+
+## Documents
+
+- [Résumé (PDF)](/Nikhil_Mishra_SDET_QA_Resume.pdf): full work history.

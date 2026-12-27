@@ -1,0 +1,13 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.DS_Store
+*.local
+
+# Not part of this project: QA material for a different product that happens to
+# live in this folder. Kept out of the repository deliberately.
+qa-audit/
+
+# Local editor/tooling state
+*.log

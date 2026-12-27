@@ -1,0 +1,8 @@
+# Anything under /.well-known/ that is not a real file must answer 404, not the
+# app shell. Lighthouse fetches /.well-known/ard.json; a 200 of index.html reads
+# as a broken agent manifest and scores zero, whereas a genuine 404 is correctly
+# reported as "not applicable". Order matters -- this must precede the catch-all.
+/.well-known/*  /index.html  404
+
+# SPA routing: every other unknown path is handled by the client router.
+/*  /index.html  200

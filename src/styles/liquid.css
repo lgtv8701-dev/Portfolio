@@ -1,0 +1,131 @@
+/* ═══════════════════════════════════════════════════════════
+   Liquid metal active-state indicator.
+
+   Technique after Rafał Staromłyński's "Liquid Metal Animation"
+   (dribbble.com/shots/26943526). Three things make it read as metal
+   rather than as a coloured pill sliding around:
+
+     1. a layered base — a vertical gradient with a bright top edge,
+        which is how a convex metal surface catches light
+     2. an IRIDESCENT RIM — a conic gradient masked to the border,
+        slowly rotating, so the edge shifts gold → silver → blue → rose
+     3. a squash on travel — the pill flattens slightly while moving
+        and settles back, which is what suggests liquid rather than glass
+   ═══════════════════════════════════════════════════════════ */
+
+@property --lm-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root[data-theme="light"] {
+  --lm-base: linear-gradient(180deg, #FFFFFF 0%, #EDEFF6 48%, #DADDE8 100%);
+  --lm-shadow: 0 1px 1px rgba(9, 12, 24, .10), 0 4px 10px -4px rgba(28, 33, 74, .28),
+               inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(9, 12, 24, .06);
+  --lm-rim-opacity: .85;
+}
+
+:root[data-theme="dark"] {
+  --lm-base: linear-gradient(180deg, #34353D 0%, #212229 48%, #141519 100%);
+  --lm-shadow: 0 1px 1px rgba(0, 0, 0, .5), 0 6px 14px -6px rgba(0, 0, 0, .7),
+               inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(0, 0, 0, .4);
+  --lm-rim-opacity: 1;
+}
+
+/* the segmented-control wrapper */
+.lm-group { position: relative; }
+.lm-group > *:not(.lm) { position: relative; z-index: 1; }
+
+.lm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--lm-base);
+  box-shadow: var(--lm-shadow);
+  transition:
+    transform .42s cubic-bezier(.34, 1.26, .48, 1),
+    width .42s cubic-bezier(.34, 1.26, .48, 1),
+    height .42s cubic-bezier(.34, 1.26, .48, 1),
+    opacity .2s ease;
+  will-change: transform, width;
+}
+
+/* 2 — the iridescent rim, masked to a 1.5px ring */
+.lm::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  opacity: var(--lm-rim-opacity);
+  background: conic-gradient(
+    from var(--lm-angle),
+    #C9B472 0%,      /* brass */
+    #FFFFFF 12%,     /* polished highlight */
+    #6FA8E8 27%,     /* cool steel */
+    #FFFFFF 42%,
+    #E79BBE 57%,     /* warm rose */
+    #C9B472 72%,
+    #5A5B60 86%,     /* shadowed facet */
+    #C9B472 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: lm-spin 7s linear infinite;
+}
+
+/* A soft specular sweep across the face.
+   The gradient moves, NOT the element. Translating the pseudo-element let it
+   slide out past the rim, because .lm does not clip its children — whereas a
+   background is always clipped to the element's own border-radius. */
+.lm::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(105deg,
+    transparent 38%,
+    rgba(255, 255, 255, .55) 50%,
+    transparent 62%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: lm-sheen 7s linear infinite;
+}
+
+@keyframes lm-spin { to { --lm-angle: 360deg; } }
+@keyframes lm-sheen {
+  0%, 100% { background-position: 130% 0; opacity: .25; }
+  50%      { background-position: -30% 0; opacity: .55; }
+}
+
+/* 3 — squash while travelling, then settle */
+.lm.is-moving { animation: lm-squash .42s cubic-bezier(.34, 1.26, .48, 1); }
+@keyframes lm-squash {
+  0%   { border-radius: 999px; }
+  45%  { border-radius: 999px / 70%; }
+  100% { border-radius: 999px; }
+}
+
+/* text sitting on the metal needs to flip to the metal's own contrast */
+.lm-group [data-active="true"],
+.lm-group [aria-current="page"] { color: var(--txt); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lm { transition: opacity .2s ease; }
+  .lm::before, .lm::after, .lm.is-moving { animation: none; }
+}
+
+/* No @property support (older Safari/Firefox): the conic gradient cannot be
+   animated, so hold it still rather than letting it jump. */
+@supports not (background: conic-gradient(from var(--lm-angle), red, blue)) {
+  .lm::before { animation: none; background: conic-gradient(#A49A62, #F2F2F6, #8FB6E8, #D99CB4, #A49A62); }
+}

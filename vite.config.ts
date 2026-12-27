@@ -1,0 +1,236 @@
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+
+/** Where scripts/api-dev.mjs listens. Keep in step with playwright.config.js. */
+const API_TARGET = 'http://localhost:8888'
+
+/**
+ * Preloads the two font files the first paint actually needs: the display face
+ * the h1 is set in, and the body face. @fontsource ships `font-display: swap`,
+ * so without this the browser lays the page out in the fallback and reflows
+ * when the real font lands. Preloading puts both in hand before first layout,
+ * leaving `swap` with nothing to swap.
+ *
+ * The filenames are content-hashed, so they can only be named after the bundle
+ * is generated — hence a plugin rather than a static tag in index.html.
+ */
+function preloadCriticalFonts(): Plugin {
+  const critical = [
+    /inter-tight-latin-700-normal-[^.]+\.woff2$/,
+    /inter-latin-400-normal-[^.]+\.woff2$/,
+  ]
+  return {
+    name: 'preload-critical-fonts',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml(html, ctx) {
+      const files = Object.keys(ctx.bundle ?? {}).filter(f => critical.some(re => re.test(f)))
+      if (files.length !== critical.length) {
+        // A rename upstream would silently drop the preloads and the shift
+        // would quietly come back, so fail the build instead.
+        throw new Error(
+          `preload-critical-fonts: expected ${critical.length} font files, matched ${files.length}` +
+          ` (${files.join(', ') || 'none'}). Update the patterns in vite.config.ts.`,
+        )
+      }
+      return {
+        html,
+        tags: files.map(f => ({
+          tag: 'link',
+          attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: '' },
+          injectTo: 'head-prepend' as const,
+        })),
+      }
+    },
+  }
+}
+
+/**
+ * Answers 404 for anything under /.well-known/ that is not a real file.
+ *
+ * Production does this through public/_redirects, but neither the dev server
+ * nor vite preview reads that file, so without this they would answer the app
+ * shell and a Lighthouse run against localhost would disagree with the deployed
+ * site. Lighthouse fetches /.well-known/ard.json: 200 text/html reads as a
+ * broken agent manifest and scores zero, whereas a 404 is correctly reported as
+ * "not applicable". This site publishes no agentic resources (no MCP servers,
+ * no agent skills), so 404 is the honest answer.
+ */
+function wellKnown404(): Plugin {
+  const mw = (
+    req: { url?: string },
+    res: { statusCode: number; end: (body: string) => void },
+    next: () => void,
+  ) => {
+    if (req.url?.startsWith('/.well-known/')) {
+      res.statusCode = 404
+      res.end('Not found')
+      return
+    }
+    next()
+  }
+  return {
+    name: 'well-known-404',
+    configureServer(server) { server.middlewares.use(mw) },
+    configurePreviewServer(server) { server.middlewares.use(mw) },
+  }
+}
+
+/**
+ * Writes dist/_headers for Netlify, and serves the same headers from dev and
+ * preview so the policy is actually exercised rather than shipped untested.
+ *
+ * The CSP allows no inline script except the theme-setter in index.html, which
+ * is pinned by hash — read back out of the built HTML, so it cannot drift from
+ * what ships. `style-src` still needs 'unsafe-inline': React writes style
+ * attributes for every `style={{…}}` prop, and the cursor-glow code sets custom
+ * properties the same way.
+ *
+ * Deliberately NOT set: require-trusted-types-for. Lighthouse asks for it, but
+ * it changes how the DOM accepts markup and nothing here has been tested
+ * against it; shipping it unverified risks a blank page for a point in an audit.
+ */
+function securityHeaders(): Plugin {
+  let outDir = 'dist'
+
+  const policy = (scriptHashes: string[], https: boolean) => [
+    "default-src 'self'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    `script-src 'self' ${scriptHashes.join(' ')}`.trim(),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    // Add the form endpoint's origin here when the contact form is wired up.
+    "connect-src 'self'",
+    // Only over HTTPS. WebKit applies upgrade-insecure-requests to localhost
+    // too -- Chromium and Firefox exempt it -- so on the http preview server it
+    // rewrote every subresource to https and they all died on TLS, taking the
+    // whole app down in webkit and mobile while the other two looked fine.
+    ...(https ? ['upgrade-insecure-requests'] : []),
+  ].filter(Boolean).join('; ')
+
+  const common = [
+    'X-Content-Type-Options: nosniff',
+    'X-Frame-Options: DENY',
+    'Referrer-Policy: strict-origin-when-cross-origin',
+    'Cross-Origin-Opener-Policy: same-origin',
+    'Permissions-Policy: camera=(), microphone=(), geolocation=()',
+  ]
+
+  const inlineHashes = (html: string) =>
+    [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+      .map(m => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`)
+
+  return {
+    name: 'security-headers',
+    configResolved(cfg) { outDir = cfg.build.outDir },
+
+    // dev + preview: same policy, minus HSTS (pointless over http)
+    configureServer(server) { server.middlewares.use(serve) },
+    configurePreviewServer(server) { server.middlewares.use(serve) },
+
+    writeBundle() {
+      const file = resolve(outDir, 'index.html')
+      const hashes = inlineHashes(readFileSync(file, 'utf8'))
+      if (!hashes.length) {
+        throw new Error('security-headers: no inline script found in index.html — the CSP hash ' +
+          'list would be empty. If the theme-setter was removed, drop this check.')
+      }
+      writeFileSync(resolve(outDir, '_headers'), [
+        '/*',
+        `  Content-Security-Policy: ${policy(hashes, true)}`,
+        '  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload',
+        ...common.map(h => `  ${h}`),
+        '',
+        '# Content-hashed by the build, so they can never go stale.',
+        '/assets/*',
+        '  Cache-Control: public, max-age=31536000, immutable',
+        '',
+      ].join('\n'))
+    },
+  }
+
+  function serve(
+    _req: unknown,
+    res: { setHeader: (k: string, v: string) => void },
+    next: () => void,
+  ) {
+    // The dev server rewrites index.html on the fly, so hash the source copy.
+    let hashes: string[] = []
+    try { hashes = inlineHashes(readFileSync(resolve('index.html'), 'utf8')) } catch { /* ignore */ }
+    res.setHeader('Content-Security-Policy', policy(hashes, false))
+    for (const h of common) {
+      const i = h.indexOf(': ')
+      res.setHeader(h.slice(0, i), h.slice(i + 2))
+    }
+    next()
+  }
+}
+
+/**
+ * Rewrites the social and canonical URLs in index.html from relative to
+ * absolute, using SITE_URL.
+ *
+ * They are written relative in the source so the file stays readable and
+ * editable, but LinkedIn, X and Slack all reject a relative og:image — they
+ * fetch the card out of band, with no page context to resolve it against. If
+ * SITE_URL is not set the build warns rather than failing, because everything
+ * else still works without a domain.
+ */
+function absoluteSocialUrls(): Plugin {
+  const site = (process.env.SITE_URL || '').replace(/\/+$/, '')
+  const targets: [RegExp, string][] = [
+    [/(<meta property="og:image" content=")\/og\.png(")/, '/og.png'],
+    [/(<meta name="twitter:image" content=")\/og\.png(")/, '/og.png'],
+  ]
+  return {
+    name: 'absolute-social-urls',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml(html) {
+      if (!site) {
+        this.warn('SITE_URL is not set, so og:image stays relative and link previews ' +
+          'will not render. Build with SITE_URL=https://your-domain.com to fix it.')
+        return html
+      }
+      let out = html
+      for (const [re, path] of targets) {
+        if (!re.test(out)) throw new Error(`absolute-social-urls: could not find ${re}`)
+        out = out.replace(re, `$1${site}${path}$2`)
+      }
+      // Injected rather than rewritten: Vite resolves link[href] as an asset, so
+      // a placeholder href="/" in the source makes it try to read the project root.
+      return {
+        html: out,
+        tags: [
+          { tag: 'link', attrs: { rel: 'canonical', href: `${site}/` }, injectTo: 'head' as const },
+          { tag: 'meta', attrs: { property: 'og:url', content: `${site}/` }, injectTo: 'head' as const },
+        ],
+      }
+    },
+  }
+}
+
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(),
+    preloadCriticalFonts(),
+    absoluteSocialUrls(),
+    wellKnown404(),
+    securityHeaders(),
+  ],
+  // /api is served by Netlify Functions in production. Locally it is
+  // scripts/api-dev.mjs, which mounts the very same handlers — proxied here so
+  // the app talks to a real endpoint in dev and in the browser tests, rather
+  // than to a stub that could drift from it.
+  server: { port: 5173, proxy: { '/api': API_TARGET } },
+  preview: { proxy: { '/api': API_TARGET } },
+})

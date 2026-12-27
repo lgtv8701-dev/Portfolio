@@ -1,0 +1,662 @@
+/* ═══════════ LAYOUT ═══════════ */
+/* Full width on every page. The gutter grows with the viewport so content never
+   runs into the edge, but nothing is capped to a centre column any more.
+   --gutter is shared with .nav so the bar lines up with the content under it. */
+:root {
+  /* Half an inch of extra inset per side, so the page sits a full inch narrower
+     overall -- 1in is 96 CSS px by definition, so 48px a side.
+
+     It ramps in between 900px and 1200px rather than switching on at a
+     breakpoint. Applied as a step it took 96px out of the content the moment
+     the window crossed 900px, which reads as the page flinching while you drag
+     the window edge. Below 900px it resolves to 0, so a phone keeps its
+     original gutter -- half an inch a side would eat a third of a 375px screen. */
+  --inset: clamp(0px, calc((100vw - 900px) * 0.16), 48px);
+  --gutter: calc(clamp(20px, 3.6vw, 76px) + var(--inset));
+}
+.wrap { width: 100%; margin: 0 auto; padding: 0 var(--gutter); }
+section { padding-bottom: 104px; }
+.page-top { padding: 68px 0 52px; }
+
+/* ═══════════ BACKDROP ═══════════ */
+/* one clipped stage for the whole backdrop, so nothing escapes it */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.wash { position: absolute; inset: 0;
+  background: linear-gradient(165deg, var(--w1), var(--w2) 50%, var(--w3)); }
+.blob { position: absolute; border-radius: 50%; filter: blur(var(--bblur));
+  opacity: var(--bop); will-change: transform; transition: opacity .45s, background .45s; }
+.b1 { width: 620px; height: 620px; background: var(--blob1); top: -200px; left: -120px; animation: d1 38s ease-in-out infinite; }
+.b2 { width: 520px; height: 520px; background: var(--blob2); top: 30%; right: -180px; animation: d2 46s ease-in-out infinite; }
+.b3 { width: 700px; height: 700px; background: var(--blob3); bottom: -320px; left: 30%; animation: d3 52s ease-in-out infinite; }
+.b4 { width: 440px; height: 440px; background: var(--blob4); top: 62%; left: 4%;
+  animation: d4 44s ease-in-out infinite; opacity: calc(var(--bop) * .62); }
+@keyframes d1 { 50% { transform: translate(90px, 70px) scale(1.12); } }
+@keyframes d2 { 50% { transform: translate(-80px, 60px) scale(1.08); } }
+@keyframes d3 { 50% { transform: translate(60px, -90px) scale(1.06); } }
+@keyframes d4 { 50% { transform: translate(110px, -70px) scale(1.14); } }
+
+/* a faint grid gives the blur hard EDGES to smear, not just haze */
+.mesh { position: absolute; inset: 0;
+  background-image: linear-gradient(var(--mesh) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--mesh) 1px, transparent 1px);
+  background-size: 62px 62px;
+  -webkit-mask-image: radial-gradient(130% 90% at 50% 0%, #000 30%, transparent 78%);
+  mask-image: radial-gradient(130% 90% at 50% 0%, #000 30%, transparent 78%); }
+
+.grain { position: absolute; inset: 0; opacity: .03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* ═══════════ NAV ═══════════ */
+.nav { position: sticky; top: 14px; z-index: 80; margin: 14px var(--gutter) 0;
+  display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 999px;
+  background: var(--mat2);
+  -webkit-backdrop-filter: blur(26px) saturate(215%) brightness(1.06);
+  backdrop-filter: blur(26px) saturate(215%) brightness(1.06);
+  box-shadow: var(--sh); transition: background .45s, box-shadow .35s; }
+.nav::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(150deg, var(--spec1), var(--spec2) 38%, var(--spec3) 72%, var(--spec1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 2px 2px;
+  font-family: var(--font-display); font-weight: 600; font-size: 14.5px;
+  letter-spacing: -.02em; text-decoration: none; }
+/* The wordmark beside the monogram. Sized in em so the footer's larger .brand
+   scales with it. Letter-spacing goes from negative to positive so the name
+   reads as opened out rather than tight, and the two solid shadow steps are an
+   extrusion in brand purple -- tied to the monogram rather than a generic grey
+   drop shadow, which is what makes it read as dimensional instead of blurred. */
+.brand > span:not(.sigil) {
+  position: relative;
+  font-size: 1.34em;
+  font-weight: 700;
+  letter-spacing: .055em;
+  /* Raised glass, read top to bottom: a specular edge above the glyph, a tight
+     contact edge below it, a short step of depth, then an ambient cast. The
+     first line is the one that matters — all-downward shadows look like a
+     printing error, not a raised surface. */
+  text-shadow:
+    0 -1px 0 var(--wm-hi),
+    0 1px 0 var(--wm-lo),
+    0 2px 1px var(--wm-mid),
+    0 5px 12px var(--wm-sh);
+}
+/* The monogram, one recipe at every size. White on --sigil-2 is 6.4:1, so the
+   type stays crisp without needing a shadow to prop it up. */
+.sigil {
+  position: relative; overflow: hidden;
+  width: 34px; height: 34px; border-radius: 11px;
+  display: grid; place-items: center; flex: none;
+  color: #fff; font: 700 12.5px/1 var(--font-display); letter-spacing: -.01em;
+  background: linear-gradient(152deg, var(--sigil-1) 0%, var(--sigil-2) 52%, var(--sigil-3) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .22),
+    inset 0 1.5px 0 rgba(255, 255, 255, .55),
+    inset 0 -3px 8px rgba(40, 18, 110, .38),
+    0 2px 5px -1px rgba(79, 46, 220, .42),
+    0 8px 18px -8px rgba(79, 46, 220, .45);
+}
+/* specular sweep across the top-left, as on a moulded surface */
+.sigil::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(85% 62% at 24% 6%, rgba(255, 255, 255, .38), transparent 62%);
+  /* the highlight drifts, as if the tile were catching the light from a
+     slightly different angle — transform only, so it composites */
+  animation: sigil-drift 12s ease-in-out infinite;
+}
+@keyframes sigil-drift { 50% { transform: translate(16%, 12%) scale(1.18); } }
+
+/* The links sit inside the right-hand group now, not centred: the auto margin
+   lives on .theme-icon, the first item of that group, so all the free space
+   collapses into one gap ahead of it and the rest keep an even rhythm. */
+.nav .links { display: flex; gap: 6px; font-size: 14.5px; }
+.nav .theme-icon { margin-left: auto; }
+/* The tagline that fills the bar between the name and the links. The rule is a
+   divider rather than a border on the brand, so it never shows when the
+   tagline is hidden. */
+/* ── the light, clipped to the letters ───────────────────────────────────
+   A copy of the text sits exactly over the original, filled with a moving
+   gradient and clipped to the glyphs by background-clip:text. The original
+   keeps its colour and its 3D shadows underneath; only the copy lights up, so
+   the sweep rides the letterforms instead of washing over the whole bar.
+
+   The copy is aria-hidden, so nothing is announced twice, and it is sized by
+   inheritance, so the two layers can never drift apart. */
+.shim { position: relative; display: inline-block; }
+.shim-layer {
+  position: absolute; left: 0; top: 0;
+  white-space: pre; pointer-events: none; user-select: none;
+  text-shadow: none;
+  background-image: linear-gradient(100deg,
+    transparent 38%, var(--sheen) 50%, transparent 62%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  /* Slow on purpose: the sweep itself takes about 3s of the 12, and the rest
+     is the pause before it comes round again. Fast reads as a flash. */
+  animation: shim-sweep 12s cubic-bezier(.35, 0, .2, 1) infinite;
+}
+@keyframes shim-sweep {
+  0%, 8%    { background-position: 150% 0; }
+  34%, 100% { background-position: -50% 0; }
+}
+
+/* Three separate passes rather than one. Staggering them by 600ms makes the
+   light travel along the lockup -- monogram, then name, then role -- instead
+   of all three lighting up at the same instant. */
+.sigil .shim-layer                  { animation-delay: 0s; }
+.brand > span:not(.sigil) .shim-layer { animation-delay: .6s; }
+.nav-role .shim-layer               { animation-delay: 1.2s; }
+
+/* The monogram's letters are near-white on purple, so a white sweep would be
+   invisible against them. The glyphs sit at 88% instead and the sweep lifts
+   them to full white as it crosses. */
+.sigil { color: rgba(255, 255, 255, .88); }
+.sigil .shim-layer {
+  inset: 0; display: grid; place-items: center;
+  background-image: linear-gradient(100deg, transparent 38%, #fff 50%, transparent 62%);
+}
+
+.brand:hover .shim-layer, .nav-role:hover .shim-layer { animation-duration: 4.5s; }
+
+.nav-role { position: relative; display: none; align-items: center;
+  margin-left: 15px; padding-left: 17px;
+  border-left: 1px solid var(--hairline);
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 500; color: var(--fnt);
+  white-space: nowrap; letter-spacing: .012em;
+  /* The same recipe, dialled down. A full extrusion on 15px text closes up the
+     counters and turns to mud, so this keeps the specular edge and the cast
+     and drops the two solid steps. */
+  text-shadow:
+    0 -1px 0 var(--wm-hi),
+    0 1px 2px var(--wm-sh);
+  /* Optical baseline correction. The nav centres each item's box, but a
+     centred box only centres the baseline when ascent and descent are
+     symmetrical. Measured at these two sizes: the name's baseline sits
+     (19-5)/2 = 7px below its box centre, the role's (15-4)/2 = 5.5px, so the
+     role rode 1.5px high. Shifting the whole span moves the divider with it,
+     which at 1px is imperceptible and keeps the markup flat. */
+  transform: translateY(1.5px); }
+@media (min-width: 1180px) { .nav-role { display: flex; } }
+.nav .links a { color: var(--mut); text-decoration: none; padding: 8px 15px;
+  border-radius: 999px; transition: .22s; }
+.nav .links a:hover { color: var(--txt); background: var(--acc-soft); }
+.nav .links a[aria-current="page"] { color: var(--txt); font-weight: 500; }
+/* The menu button only appears once the inline links are hidden, so the nav
+   is never left with no way to reach the other pages — including at high
+   browser zoom, which shrinks the CSS viewport past the breakpoint. */
+.nav .menubtn { display: none; }
+
+/* A panel, not a bar: 236px, hanging from the right under the hamburger that
+   opens it, rather than stretched across the whole nav. Glass like the rest of the site, but on a heavier tint —
+   it covers page content rather than the backdrop, and at normal card weight
+   the hero headline read straight through it.
+
+   The open is a short 3D settle: it tips forward on its top edge and drops into
+   place. transform and opacity only, so it composites, and display:none while
+   closed means it replays on every open. */
+.menu { position: absolute; top: calc(100% + 10px); right: 0; left: auto;
+  width: 236px; max-width: calc(100% - 16px);
+  padding: 13px 0; border-radius: 20px; z-index: 90;
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--card-edge) 0%, transparent 44%),
+    linear-gradient(176deg, var(--card-top) 0%, transparent 42%, var(--card-floor) 100%),
+    var(--menu-glass);
+  /* No backdrop-filter here, deliberately. The panel is nested inside the
+     nav, which has one of its own, and a nested filter establishes a backdrop
+     root that breaks this element's compositing: at .94 alpha the hero
+     headline still showed through, SHARP. Painting a solid colour with the
+     filter removed proved it — fully opaque. Second time nested
+     backdrop-filter has caused this; the glass here is the rim, the sheen and
+     the shadow, which is how the light theme gets its depth anyway. */
+  box-shadow: var(--sh), inset 0 1px 0 var(--card-inner),
+              inset 0 0 26px -10px var(--card-edge);
+  transform-origin: 88% 0;   /* tips from the corner nearest the button */
+  animation: menu-in .34s cubic-bezier(.22, 1, .36, 1); }
+@keyframes menu-in {
+  from { opacity: 0;
+         transform: perspective(900px) rotateX(-14deg) translateY(-10px) scale(.95); }
+  to   { opacity: 1;
+         transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); }
+}
+.menu[hidden] { display: none; }
+.menu::before { content: ''; position: absolute; inset: 0; border-radius: inherit;
+  padding: 1px; pointer-events: none;
+  background: linear-gradient(150deg, var(--spec1), var(--spec2) 38%, var(--spec3) 72%, var(--spec1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude; }
+/* From Uiverse.io by nazar-gavrylyk - https://uiverse.io/nazar-gavrylyk/terrible-gecko-91
+   MIT License, Copyright (c) nazar-gavrylyk (Nazar)
+
+   Adapted. The original is a fixed dark card: #242832 body, #5353ff hover,
+   #bd89ff on the last group. Those are swapped for theme tokens so it works in
+   both appearances, and every class is scoped — .card, .list, .element and
+   .label would each have collided with something already here. The structure
+   is the original's: grouped lists, hairline separators, the 8px/10px rhythm,
+   the slide on hover and the accented final group.
+
+   The panel keeps its solid --overlay background. It sits over page content
+   rather than the backdrop, and anything translucent let the headline ghost
+   through it. */
+.menu-card { display: flex; flex-direction: column; gap: 10px; }
+.menu-sep { border-top: 1.5px solid var(--hairline); }
+.menu-list { list-style: none; display: flex; flex-direction: column;
+  gap: 8px; padding: 0 10px; }
+
+.menu-list a { display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; border-radius: 10px; cursor: pointer;
+  color: var(--mut); text-decoration: none;
+  transition: all .3s ease-out; }
+.menu-list a svg { width: 19px; height: 19px; flex: none; transition: all .3s ease-out; }
+.menu-label { font-weight: 600; font-size: 15px; }
+
+.menu-list a:hover { background: var(--acc-fill); color: #fff;
+  transform: translate(1px, -1px); }
+.menu-list a:active { transform: scale(.99); }
+.menu-list a[aria-current="page"] { color: var(--txt); background: var(--acc-soft); }
+
+/* the original's accented last group */
+.menu-list-out a { color: var(--acc); }
+.menu-list-out a:hover { background: var(--acc-soft); color: var(--acc); }
+
+.iconbtn { width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center;
+  cursor: pointer; flex: none; background: transparent; border: 1px solid var(--hairline);
+  color: var(--mut); transition: .22s; }
+.iconbtn:hover { color: var(--txt); background: var(--acc-soft); }
+.iconbtn svg { width: 16px; height: 16px; }
+
+/* ── the 3D theme toggle ─────────────────────────────────────────────────
+   A recessed channel with a raised knob and the mode spelled out in glowing
+   type, after Roman Klčo's Blender piece. The rotateX is what gives it an
+   edge to catch light; it opens up on hover, which is the whole trick --
+   without the tilt the inset shadow just reads as a flat groove. */
+.tgl { position: relative; width: 88px; height: 34px; flex: none;
+  padding: 0; border: none; background: transparent; cursor: pointer;
+  perspective: 420px; }
+
+.tgl-track { position: absolute; inset: 0; border-radius: 999px; overflow: hidden;
+  background: var(--tgl-track);
+  box-shadow: inset 0 2.5px 5px -1px var(--tgl-in),
+              inset 0 -1px 0 var(--tgl-rim),
+              0 1px 2px rgba(16, 24, 40, .18);
+  transform: rotateX(9deg); transform-origin: 50% 100%;
+  transition: background .45s, transform .35s cubic-bezier(.34, 1.2, .5, 1); }
+.tgl:hover .tgl-track { transform: rotateX(17deg); }
+/* the ring goes on the track, so the button itself must not draw a second one */
+.tgl:focus-visible { outline: none; }
+.tgl:focus-visible .tgl-track { outline: 2px solid var(--acc-fill); outline-offset: 3px; }
+
+/* The label sits opposite the knob, lit from inside the channel. */
+.tgl-word { position: absolute; top: 50%; translate: 0 -50%;
+  font: 700 9.5px/1 var(--font-mono); letter-spacing: .15em;
+  transition: opacity .3s ease; }
+.w-dark  { right: 12px; color: #FFC79A;
+  text-shadow: 0 0 6px rgba(255, 138, 61, .95), 0 0 15px rgba(255, 122, 36, .75); }
+/* The reference has this word glowing white, but that is a 3D render where
+   it is an emissive material against a mid-blue body. Flat, on a pale track,
+   white measures 1.28:1 — readable only because of its own glow, and axe will
+   not catch it because contrast is skipped over a gradient. Engraved instead:
+   dark slate with a light edge beneath, 7.4:1 at the darkest end of the track
+   and 9.6:1 at the lightest. The dark half keeps the amber glow, which is
+   10.8:1 and needs no help. */
+.w-light { left: 12px; color: #27364A;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0 10px rgba(255, 255, 255, .5); }
+:root[data-theme="light"] .w-dark  { opacity: 0; }
+:root[data-theme="dark"]  .w-light { opacity: 0; }
+
+.tgl-knob { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px;
+  border-radius: 50%; background: var(--tgl-knob);
+  box-shadow: 0 2px 4px -1px var(--tgl-knob-sh), 0 5px 10px -3px var(--tgl-knob-sh),
+              inset 0 1px 0 var(--tgl-rim), inset 0 -2px 4px rgba(0, 0, 0, .25);
+  transition: transform .42s cubic-bezier(.34, 1.26, .5, 1), background .45s; }
+/* dark keeps the knob left with DARK lit beside it, as in the reference */
+:root[data-theme="light"] .tgl-knob { transform: translateX(54px); }
+
+/* ═══════════ SECTION HEADINGS ═══════════ */
+.shead { display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 24px; margin-bottom: 32px; }
+.shead .kick { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--acc); font-weight: 500; margin-bottom: 10px; }
+.shead h1, .shead h2 { font-size: clamp(26px, 3.1vw, 36px); }
+.shead p { color: var(--mut); font-size: 15px; margin-top: 10px; max-width: 54ch; }
+.tlink { color: var(--acc); text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.tlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ═══════════ HERO ═══════════ */
+/* The hero stacks: copy on top at full width, then the interactive pipeline
+   beneath it. Side by side, the explainer had nowhere near enough room. */
+.hero { display: grid; grid-template-columns: 1fr; gap: 40px;
+  padding: 68px 0 72px; }
+/* a grid item defaults to min-width:auto and will not shrink below its content,
+   which let the hero column push the page wider than the viewport on mobile */
+.hero > * { min-width: 0; }
+.hero-copy { max-width: 72ch; }
+.status { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 10px;
+  border-radius: 999px; background: var(--pass-soft);
+  box-shadow: 0 0 0 .5px rgba(4, 120, 87, .18), inset 0 1px 0 var(--spec1);
+  font-size: 12.5px; font-weight: 500; color: var(--pass); margin-bottom: 24px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+  box-shadow: 0 0 0 3px var(--pass-soft); animation: bp 2.4s ease-in-out infinite; }
+@keyframes bp { 50% { opacity: .4; } }
+.hero h1 { font-size: clamp(34px, 4.4vw, 56px); font-weight: 700; letter-spacing: -.035em;
+  margin-bottom: 18px; max-width: 19ch; }
+.hero h1 em { font-style: normal;
+  background: linear-gradient(100deg, var(--acc-fill), #8B5CF6);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { font-size: 17.5px; line-height: 1.62; color: var(--mut); max-width: 62ch; margin-bottom: 28px; }
+.lede b { color: var(--txt); font-weight: 600; }
+.cta { display: flex; gap: 11px; align-items: center; flex-wrap: wrap; margin-bottom: 30px; }
+.heroicons { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+.heroicons .lbl { font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--fnt); margin-right: 4px; }
+
+/* ═══════════ RUN REPORT ═══════════ */
+.stack { position: relative; padding-bottom: 26px; }
+.stack .behind { position: absolute; top: -16px; right: -14px; left: 46px; height: 120px;
+  border-radius: 22px; background: var(--mat-thin); box-shadow: 0 0 0 .5px var(--hairline);
+  z-index: 0; -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
+.report { position: relative; z-index: 1; padding: 0; overflow: hidden; }
+.rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 18px; border-bottom: 1px solid var(--hairline); }
+.rhead .f { display: flex; gap: 6px; align-items: center; }
+.fdot { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12); }
+.rhead .t { font-size: 11.5px; color: var(--fnt); margin-left: 6px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border-radius: 999px; background: var(--pass-soft); color: var(--pass);
+  font-size: 11px; font-weight: 500; box-shadow: 0 0 0 .5px rgba(4, 120, 87, .16); }
+.rsum { display: flex; padding: 16px 0 12px; }
+.rsum > div { flex: 1; padding: 0 18px; border-right: 1px solid var(--hairline); }
+.rsum > div:last-child { border-right: none; }
+.rsum .k { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fnt); }
+.rsum .v { font-family: var(--font-display); font-size: 26px; font-weight: 600;
+  letter-spacing: -.03em; margin-top: 1px; font-variant-numeric: tabular-nums; }
+.pbar { height: 4px; border-radius: 999px; background: var(--track);
+  margin: 2px 18px 0; overflow: hidden; }
+.pbar i { display: block; height: 100%; width: 100%; border-radius: 999px;
+  background: var(--pass); animation: fill 1.6s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes fill { from { transform: scaleX(0); transform-origin: left; } }
+.rrows { padding: 14px 18px 18px; display: grid; gap: 8px; }
+.rrow { display: flex; align-items: center; gap: 9px; font-size: 12px; }
+.rrow .nm { color: var(--mut); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rrow .ms { color: var(--fnt); }
+.ck { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--pass-soft);
+  color: var(--pass); display: grid; place-items: center; font-size: 8px; font-weight: 700; }
+
+/* ═══════════ MARQUEE ═══════════ */
+.marq { margin-bottom: 104px; padding: 22px 0;
+  border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline);
+  display: flex; align-items: center; gap: 26px; }
+.marq .lbl { font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--fnt); flex: none; }
+/* min-width:0 matters: a flex item defaults to min-width:auto, which would let the
+   wide track force horizontal overflow on the whole page */
+.marq .run { display: flex; gap: 10px; overflow: hidden; flex: 1; min-width: 0;
+  padding-block: 8px; margin-block: -8px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 90%, transparent); }
+.marq .track { display: flex; gap: 10px; flex: none; animation: scroll 46s linear infinite; }
+.marq .run:hover .track { animation-play-state: paused; }
+@keyframes scroll { to { transform: translateX(calc(-100% - 10px)); } }
+
+/* ═══════════ WORK CARDS ═══════════ */
+.work { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.work.two { grid-template-columns: repeat(2, 1fr); }
+.wcard { padding: 22px; display: flex; flex-direction: column; gap: 14px; text-decoration: none; }
+.wtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.icluster { display: flex; }
+.icluster .tile.sm { margin-left: -9px;
+  box-shadow: 0 0 0 .5px var(--hairline), inset 0 1px 0 var(--spec1), 0 3px 8px -3px rgba(28, 33, 74, .2); }
+.icluster .tile.sm:first-child { margin-left: 0; }
+.dom { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--fnt); font-weight: 500; }
+.wcard :is(h2, h3) { font-size: 19px; letter-spacing: -.025em; }
+.wcard p { font-size: 14px; line-height: 1.58; color: var(--mut); flex: 1; }
+.wmeta { display: flex; gap: 14px; padding-top: 13px; border-top: 1px solid var(--hairline);
+  font-size: 11.5px; color: var(--fnt); flex-wrap: wrap; }
+.wmeta b { color: var(--txt); font-weight: 600; }
+.more { font-size: 13.5px; color: var(--acc); font-weight: 500; }
+
+/* ═══════════ STACK GRID ═══════════ */
+.sgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.sgroup { padding: 24px; }
+.sgroup :is(h2, h3) { font-size: 12px; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--fnt); font-weight: 500; margin-bottom: 18px; }
+.items { display: flex; flex-wrap: wrap; gap: 16px; }
+.item { display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: 72px; text-align: center; }
+.item span { font-size: 11.5px; color: var(--mut); line-height: 1.3; }
+
+/* ═══════════ CAPABILITIES ═══════════ */
+.caps { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cap { padding: 26px; }
+.cap .ch { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; }
+.cap :is(h2, h3) { font-size: 18px; }
+.cap p { font-size: 14px; color: var(--mut); margin-bottom: 15px; line-height: 1.58; }
+.cap ul { list-style: none; display: grid; gap: 8px; }
+.cap li { display: flex; gap: 9px; font-size: 13.5px; color: var(--mut); line-height: 1.5; }
+.cap li::before { content: ''; flex: none; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--acc); margin-top: 8px; opacity: .65; }
+
+/* ═══════════ ABOUT ═══════════ */
+.about-id { display: grid; align-content: center; justify-items: center;
+  gap: 26px; text-align: center; min-height: 270px; }
+.about-id p { display: grid; gap: 5px; margin: 0; }
+.about-id strong { font-size: 16px; font-weight: 600; color: var(--txt); }
+/* scoped to the paragraph: an unscoped `span` also matched .about-sigil,
+   which stripped the monogram's white and shrank it to 14px */
+.about-id p span { font-size: 14.5px; color: var(--mut); }
+
+/* Same mark as the nav and footer, scaled up. Only size and shadow depth change. */
+.about-sigil {
+  width: 132px; height: 132px; border-radius: 38px;
+  font-size: 50px; letter-spacing: -.02em;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, .24),
+    inset 0 2px 0 rgba(255, 255, 255, .6),
+    inset 0 -8px 22px rgba(40, 18, 110, .4),
+    0 3px 6px -1px rgba(79, 46, 220, .3),
+    0 18px 34px -12px rgba(79, 46, 220, .5),
+    0 38px 64px -24px rgba(79, 46, 220, .4);
+}
+
+/* ═══════════ OUTCOMES ═══════════ */
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden; }
+.ncell { padding: 24px 22px; border-right: 1px solid var(--hairline); }
+.ncell:last-child { border-right: none; }
+.ncell .v { font-family: var(--font-display); font-size: 32px; font-weight: 700;
+  letter-spacing: -.04em;
+  background: linear-gradient(140deg, var(--txt), var(--acc));
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ncell .k { font-size: 13px; color: var(--txt); margin-top: 6px; font-weight: 500; }
+.ncell .s { font-size: 11.5px; color: var(--fnt); margin-top: 4px; }
+
+/* ═══════════ TIMELINE ═══════════ */
+.tl { display: grid; gap: 14px; }
+.tlrow { padding: 20px 24px; display: grid; grid-template-columns: 150px 1fr auto;
+  gap: 22px; align-items: center; }
+.tlrow .when { font-size: 12px; color: var(--fnt); }
+.tlrow :is(h2, h3) { font-size: 16.5px; margin-bottom: 3px; }
+.tlrow .role { font-size: 13.5px; color: var(--mut); }
+.tlrow .cls { display: flex; gap: 7px; align-items: center; }
+
+/* ═══════════ APPROACH ═══════════ */
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.hitem { padding: 24px; }
+.hitem .n { font-size: 11.5px; color: var(--fnt); margin-bottom: 11px; }
+.hitem :is(h2, h3) { font-size: 16px; margin-bottom: 9px; }
+.hitem p { font-size: 13.5px; color: var(--mut); line-height: 1.58; }
+
+/* ═══════════ CONTACT ═══════════ */
+.contact { padding: 44px; display: flex; align-items: center; justify-content: space-between;
+  gap: 34px; flex-wrap: wrap; }
+.contact h2 { font-size: clamp(22px, 2.7vw, 30px); margin-bottom: 11px; }
+.contact p { color: var(--mut); font-size: 15px; max-width: 46ch; }
+.cdet { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.cdet a, .cdet button { display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 15px; border-radius: 999px; background: var(--tile);
+  box-shadow: 0 0 0 .5px var(--hairline), inset 0 1px 0 var(--spec1);
+  font-size: 13.5px; color: var(--mut); text-decoration: none;
+  border: none; cursor: pointer; font-family: inherit; transition: .22s; }
+.cdet a:hover, .cdet button:hover { color: var(--txt); transform: translateY(-1.5px); }
+
+/* ═══════════ FORM ═══════════ */
+.form { padding: 30px; display: grid; gap: 16px; }
+.field { display: grid; gap: 7px; }
+.field label { font-size: 12.5px; font-weight: 500; color: var(--mut); }
+.field input, .field textarea {
+  width: 100%; padding: 11px 14px; border-radius: 12px; font: inherit; font-size: 14.5px;
+  color: var(--txt); background: var(--tile);
+  border: 1px solid var(--hairline); transition: .2s; }
+.field input:focus, .field textarea:focus { outline: none; border-color: var(--acc-fill);
+  box-shadow: 0 0 0 3px var(--acc-soft); }
+/* The soft ring above is a nice mouse affordance but it is --acc-soft, about
+   12% alpha — as a keyboard indicator it is invisible, and because it is on
+   :focus with higher specificity it was cancelling the global :focus-visible
+   outline. Keyboard focus gets the real outline back. */
+.field input:focus-visible, .field textarea:focus-visible {
+  outline: 2px solid var(--acc-fill); outline-offset: 2px; }
+.field textarea { resize: vertical; min-height: 120px; }
+.field .err { font-size: 12.5px; color: #B91C1C; }
+[data-theme="dark"] .field .err { color: #FCA5A5; }
+.field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: #DC2626; }
+.form-note { font-size: 12.5px; color: var(--fnt); }
+.sent { padding: 14px 16px; border-radius: 12px; background: var(--pass-soft);
+  color: var(--pass); font-size: 14px; }
+
+/* ═══════════ CASE STUDY ═══════════ */
+.cs-meta { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 0; }
+.cs-body { display: grid; gap: 18px; }
+.cs-block { padding: 26px; }
+.cs-block :is(h2, h3) { font-size: 17px; margin-bottom: 10px; }
+.cs-block p, .cs-block li { font-size: 14.5px; color: var(--mut); line-height: 1.62; }
+.cs-block ul { list-style: none; display: grid; gap: 9px; margin-top: 10px; }
+.cs-block li { display: flex; gap: 10px; }
+.cs-block li::before { content: ''; flex: none; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--acc); margin-top: 9px; opacity: .65; }
+.cs-nav { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+
+/* ═══════════ FILTERS ═══════════ */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
+.filters button { padding: 8px 15px; border-radius: 999px; font: inherit; font-size: 13.5px;
+  cursor: pointer; background: var(--tile); color: var(--mut);
+  border: 1px solid var(--hairline); transition: .2s; }
+.filters button:hover { color: var(--txt); }
+.filters button[aria-pressed="true"] { background: transparent; color: var(--txt);
+  border-color: transparent; font-weight: 500; }
+
+/* ═══════════ FOOTER ═══════════ */
+footer { padding: 64px 0 40px; }
+
+.foot-main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr);
+  gap: 44px; padding: 36px 38px; border-radius: 26px; }
+
+.foot-brand .brand { font-size: 15.5px; }
+.foot-role { font-size: 14.5px; color: var(--txt); font-weight: 500; margin-top: 14px; }
+.foot-place { font-size: 13.5px; color: var(--mut); margin-top: 3px; }
+.foot-stack { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 20px; }
+.foot-certs { list-style: none; display: flex; gap: 7px; flex-wrap: wrap; margin-top: 18px; }
+
+.foot-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.foot-col h2 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--fnt); margin-bottom: 15px; font-weight: 500; }
+.foot-col a { display: inline-flex; align-items: center; gap: 5px; width: 100%;
+  color: var(--mut); text-decoration: none; font-size: 14px; padding: 5px 0;
+  transition: color .2s, transform .2s; }
+.foot-col a:hover { color: var(--acc); transform: translateX(2px); }
+.foot-col .out { width: 13px; height: 13px; opacity: .6; flex: none; }
+.foot-col .foot-resume { color: var(--acc); font-weight: 500; }
+
+.foot-bottom { margin-top: 26px; padding: 0 6px;
+  display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  font-size: 12.5px; color: var(--fnt); }
+
+/* ═══════════ RESPONSIVE ═══════════ */
+/* ── wide screens ────────────────────────────────────────
+   Past this width two columns stop being a layout and start being two very wide
+   cards. The counts are chosen so each grid fills its last row rather than
+   stranding one card: 4 stack groups and 4 capabilities land on a single row,
+   5 case studies go 3 + 2.
+   Bare .caps is deliberately excluded -- About and Contact use it as a two-pane
+   layout (monogram beside narrative, form beside details), which is why the
+   card grids carry .cards. */
+@media (min-width: 1500px) {
+  .work.two { grid-template-columns: repeat(3, 1fr); }
+  .sgrid,
+  .caps.cards,
+  .how { grid-template-columns: repeat(4, 1fr); }
+  /* The written-out list stays at 3: its cards hold wrapped chips rather than a
+     fixed row of icons, and a wider card wraps them into fewer lines, which is
+     what keeps the row heights close. */
+  .sgrid.full { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 980px) {
+  .hero { gap: 30px; padding-top: 56px; }
+  .work, .work.two, .caps, .sgrid, .how { grid-template-columns: 1fr; }
+  .foot-main { grid-template-columns: 1fr; gap: 34px; padding: 30px 26px; }
+  .nums { grid-template-columns: 1fr 1fr; }
+  .ncell:nth-child(2) { border-right: none; }
+  .ncell:nth-child(-n+2) { border-bottom: 1px solid var(--hairline); }
+  .tlrow { grid-template-columns: 1fr; gap: 10px; }
+  /* Collapsed: logo on the left, controls grouped on the right. Only the page
+     links fold into the menu — the theme toggle and Contact stay reachable in
+     one tap. The auto margin is already on .theme-icon at every width, so the
+     group stays right-aligned once the links go. */
+  .nav .links { display: none; }
+  .nav .menubtn { display: grid; }
+  .shead { flex-direction: column; align-items: flex-start; }
+  .marq { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .marq .run { width: 100%; }
+}
+@media (max-width: 560px) {
+  /* Nav only: the bar is tight on a phone. The footer has room, so it keeps
+     the full name. display:none would leave the home link with no accessible
+     name at all, since .sigil is aria-hidden — hence visually-hidden instead. */
+  .nav .brand > span:not(.sigil) {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .nav { gap: 4px; }
+  .hero { padding-top: 40px; }
+  .contact, .form { padding: 26px 22px; }
+  .tlrow { padding: 18px 20px; }
+  .wrap { padding: 0 20px; }
+  .foot-links { grid-template-columns: 1fr 1fr; gap: 22px; }
+  .foot-main { padding: 26px 22px; border-radius: 22px; }
+  footer { padding: 44px 0 32px; }
+}
+
+/* Inline arrows, drawn rather than typed: the → and ← characters are not in the
+   font subsets we ship, so they fell back to a system face. Sized in em so they
+   track whatever text they sit beside. */
+.arr { width: 1.05em; height: 1.05em; flex: none; vertical-align: -.17em;
+  display: inline-block; }
+
+/* Two categories can share a card when neither fills one alone, so the parts
+   need a rule between them — otherwise the second heading reads as a stray
+   label belonging to the chips above it. */
+.sgroup-part + .sgroup-part {
+  margin-top: 18px; padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+}
+
+/* The pill needs the bar's width. On a phone the words go and it becomes a
+   plain switch, which still reads as the same control. */
+@media (max-width: 560px) {
+  .tgl { width: 54px; }
+  .tgl-word { display: none; }
+  :root[data-theme="light"] .tgl-knob { transform: translateX(20px); }
+}
+
+/* The submit sits beside a reset once the form has been used. */
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-self: start; }
+
+/* The contact form's honeypot. Off-screen rather than display:none — some bots
+   skip what is not rendered, and the field only works if they find it. */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
