@@ -12,7 +12,8 @@
     "seo": "node scripts/gen-seo.mjs",
     "images": "node scripts/gen-images.mjs",
     "api": "tsx scripts/api-dev.mjs",
-    "test:api": "playwright test --project=api"
+    "test:api": "playwright test --project=api",
+    "email": "tsx scripts/preview-email.mjs"
   },
   "type": "module",
   "dependencies": {

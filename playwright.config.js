@@ -6,6 +6,9 @@ const API_PORT = 8888;
 const baseURL = `http://localhost:${PORT}`;
 const apiURL = `http://localhost:${API_PORT}`;
 
+/** Specs that need no browser, so they run once rather than once per engine. */
+const NON_BROWSER = /(api|email-template)\.spec\.js/;
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -21,18 +24,19 @@ export default defineConfig({
   },
 
   projects: [
-    // The API contract does not change between browsers, so it runs once in a
-    // project of its own rather than four times over. The browser projects
-    // ignore it; it ignores them.
+    // Specs that need no browser: the API contract and the email template are
+    // the same in all four, so running them once beats running them four times.
+    // Add a file here and to the ignore list below to keep it out of the
+    // browser projects.
     {
       name: 'api',
-      testMatch: /api\.spec\.js/,
+      testMatch: NON_BROWSER,
       use: { baseURL: apiURL },
     },
-    { name: 'chromium', testIgnore: /api\.spec\.js/, use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox',  testIgnore: /api\.spec\.js/, use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit',   testIgnore: /api\.spec\.js/, use: { ...devices['Desktop Safari'] } },
-    { name: 'mobile',   testIgnore: /api\.spec\.js/, use: { ...devices['iPhone 13'] } },
+    { name: 'chromium', testIgnore: NON_BROWSER, use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox',  testIgnore: NON_BROWSER, use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit',   testIgnore: NON_BROWSER, use: { ...devices['Desktop Safari'] } },
+    { name: 'mobile',   testIgnore: NON_BROWSER, use: { ...devices['iPhone 13'] } },
   ],
 
   // Tests run against the production build, not the dev server, so what is

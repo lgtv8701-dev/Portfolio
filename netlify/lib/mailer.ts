@@ -1,5 +1,6 @@
 import { profile } from '../../src/data/profile.ts';
 import type { ContactMessage } from './validate.ts';
+import { renderEnquiry } from './email-template.ts';
 
 /** Anything that can deliver a message. Injected, so tests never send email. */
 export type Mailer = (message: ContactMessage) => Promise<void>;
@@ -33,6 +34,8 @@ export function resendMailer(env: Record<string, string | undefined>): Mailer {
     const from = env.CONTACT_FROM || DEFAULT_FROM;
     if (!key) throw new DeliveryError('RESEND_API_KEY is not set');
 
+    const { subject, html, text } = renderEnquiry(message);
+
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
@@ -40,8 +43,9 @@ export function resendMailer(env: Record<string, string | undefined>): Mailer {
         from,
         to: [to],
         reply_to: message.email,
-        subject: `Portfolio enquiry from ${message.name}`,
-        text: `${message.message}\n\n— ${message.name} <${message.email}>`,
+        subject,
+        html,
+        text,
       }),
     });
 

@@ -19,5 +19,8 @@ public/llms.txt
 .env
 .env.*
 
+# Written by `npm run email` to eyeball the enquiry template.
+email-preview.html
+
 # Local editor/tooling state
 *.log
