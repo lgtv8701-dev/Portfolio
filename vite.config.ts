@@ -151,6 +151,37 @@ function securityHeaders(): Plugin {
       const vercelPath = resolve('vercel.json')
       try {
         const vercel = readFileSync(vercelPath, 'utf8')
+
+        // Vercel validates vercel.json against a strict schema and rejects any
+        // property it does not know. When it does, the build fails and the
+        // previous deployment stays live — so the site looks fine while serving
+        // stale code with none of these headers. A stray "comment" key cost one
+        // deploy exactly that way. JSON has no comments; explanations go in the
+        // README.
+        const ALLOWED = {
+          root: ['$schema', 'buildCommand', 'outputDirectory', 'framework', 'rewrites',
+                 'redirects', 'headers', 'cleanUrls', 'trailingSlash', 'functions', 'regions'],
+          rewrite: ['source', 'destination', 'has', 'missing'],
+          header: ['source', 'headers', 'has', 'missing'],
+        }
+        const config = JSON.parse(vercel) as Record<string, unknown>
+        const stray = (obj: object, allowed: string[], where: string) =>
+          Object.keys(obj).filter(k => !allowed.includes(k)).map(k => `${where}.${k}`)
+
+        const problems = [
+          ...stray(config, ALLOWED.root, 'vercel.json'),
+          ...(config.rewrites as object[] ?? []).flatMap((r, i) =>
+            stray(r, ALLOWED.rewrite, `rewrites[${i}]`)),
+          ...(config.headers as object[] ?? []).flatMap((h, i) =>
+            stray(h, ALLOWED.header, `headers[${i}]`)),
+        ]
+        if (problems.length) {
+          throw new Error(
+            `vercel.json has properties Vercel's schema does not allow: ${problems.join(', ')}. ` +
+            'Vercel rejects the whole file, the deploy fails, and the previous build stays live.',
+          )
+        }
+
         if (!hashes.every(h => vercel.includes(h))) {
           throw new Error(
             'vercel.json\'s Content-Security-Policy does not contain the inline ' +
