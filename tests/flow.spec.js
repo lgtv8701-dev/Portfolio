@@ -27,37 +27,20 @@ test.describe('automation explainer', () => {
     await expect(page.locator('.flowx-stage')).toHaveClass(/no-flow/);
   });
 
-  test('the scene tilts with the cursor', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'no cursor on a phone');
-    await page.setViewportSize({ width: 1240, height: 1000 });
+  test('clicking a stage leaves its answer on screen', async ({ page }) => {
+    // The bug this covers: the click worked and the panel updated, but the panel
+    // sat below the fold, so from the chair it looked like nothing happened.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1240, height: 760 });
     await page.goto('/');
 
-    const stage = page.locator('.flowx-stage');
-    const b = await stage.boundingBox();
-    await page.mouse.move(b.x + b.width * 0.75, b.y + b.height * 0.3);
+    const stage = page.getByTestId('stage-api');
+    await stage.scrollIntoViewIfNeeded();
+    await stage.click();
 
-    await expect.poll(async () => stage.evaluate(
-      el => el.style.getPropertyValue('--ry'),
-    )).not.toBe('');
-
-    // and each node drifts by its own depth, which is what reads as layered
-    const drift = await page.locator('.s-tl').evaluate(el => el.style.translate);
-    expect(drift).not.toBe('');
-  });
-
-  test('the tilt resets when the cursor leaves', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'no cursor on a phone');
-    await page.setViewportSize({ width: 1240, height: 1000 });
-    await page.goto('/');
-
-    const stage = page.locator('.flowx-stage');
-    const b = await stage.boundingBox();
-    await page.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.3);
-    await page.mouse.move(b.x + b.width / 2, b.y - 60);
-
-    await expect.poll(async () => stage.evaluate(
-      el => el.style.getPropertyValue('--ry'),
-    )).toBe('0deg');
+    const detail = page.getByTestId('flow-detail');
+    await expect(detail).toContainText(/API checks/);
+    await expect(detail).toBeInViewport();
   });
 
   // Reported twice: the two horizontal wires rendered as nothing (a zero-height

@@ -117,11 +117,7 @@
 .flowx-specs .ms { color: var(--fnt); flex: none; }
 
 /* ── orbiting nodes ─────────────────────────────── */
-.flowx-nodes { position: absolute; inset: 0; transform-style: preserve-3d;
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform var(--stage-tilt-t, .25s) ease-out; }
-/* instant while the pointer is in the scene, eased on the way back to flat */
-.flowx-stage:hover .flowx-nodes { --stage-tilt-t: 0s; }
+.flowx-nodes { position: absolute; inset: 0; }
 .fnode { position: absolute; display: flex; align-items: center; gap: 10px;
   min-width: 152px; max-width: 46%; padding: 10px 13px; border-radius: 16px;
   cursor: pointer; text-align: left; font: inherit; color: var(--txt);

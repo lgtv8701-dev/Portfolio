@@ -19,7 +19,7 @@ export function AutomationFlow() {
   const [selected, setSelected] = useState<Stage | null>(null);
   const [autoFlow, setAutoFlow] = useState(true);
   /** Stage geometry, re-read only when it can actually have changed. */
-  const stageRect = useRef<DOMRect | null>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const [raceRun, setRaceRun] = useState(false);
   const timer = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -93,7 +93,6 @@ export function AutomationFlow() {
         const dx = (x2 - x1) * 0.55;
         next.push({ id: st.id, d: `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}` });
       }
-      stageRect.current = s;
       setWires(next);
     };
 
@@ -102,45 +101,27 @@ export function AutomationFlow() {
     if (stageRef.current) ro.observe(stageRef.current);
     if (coreRef.current) ro.observe(coreRef.current);
     window.addEventListener('resize', measure);
-    // the cached rect is viewport-relative, so scrolling invalidates it
-    const stale = () => { stageRect.current = null; };
-    window.addEventListener('scroll', stale, { passive: true });
     document.fonts?.ready.then(measure).catch(() => {});
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', stale);
     };
   }, []);
 
-  /* ── cursor tilt + per-node parallax ───────────────────── */
-  const applyTilt = (rx: number, ry: number) => {
-    const el = stageRef.current;
+  /* Selecting a stage writes into .flowx-detail, which sits below the scene and
+     is often just under the fold — the click then looks like it did nothing.
+     Bring it into view, by the smallest amount that works. */
+  useEffect(() => {
+    if (!selected) return;
+    const el = detailRef.current;
     if (!el) return;
-    el.style.setProperty('--rx', `${rx}deg`);
-    el.style.setProperty('--ry', `${ry}deg`);
-    el.querySelectorAll<HTMLElement>('.fnode').forEach(n => {
-      const d = Number(n.dataset.depth || 1);
-      n.style.translate = `${ry * d * 1.6}px ${-rx * d * 1.6}px`;
-    });
-  };
-
-  const onMove = (e: React.PointerEvent) => {
-    // Skip touch only. Requiring pointerType === 'mouse' was too strict: pen,
-    // and some synthetic/driver events, report an empty type and lost the tilt.
-    if (e.pointerType === 'touch' || prefersReduced()) return;
-
-    // Hold the tilt while the pointer is on a stage card. The tilt rotates the
-    // whole node container, so a node under the cursor would otherwise be a
-    // moving target — hard to click, and never "stable" for a test driver.
-    if ((e.target as Element | null)?.closest?.('.fnode')) return;
-
-    const r = stageRect.current ??
-      (stageRect.current = stageRef.current?.getBoundingClientRect() ?? null);
-    if (!r) return;
-    applyTilt((0.5 - (e.clientY - r.top) / r.height) * 7, ((e.clientX - r.left) / r.width - 0.5) * 10);
-  };
-  const onLeave = () => { stageRect.current = null; applyTilt(0, 0); };
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= window.innerHeight) return; // already visible
+    // No behavior here on purpose: the default defers to CSS scroll-behavior,
+    // and index.css already turns smooth scrolling off under reduced motion. One
+    // place decides that, not two.
+    el.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
 
   const done = step + 1;
   const pct = status === 'idle' ? 0 : Math.round((done / specLines.length) * 100);
@@ -171,8 +152,6 @@ export function AutomationFlow() {
       <div
         className={`flowx-stage${autoFlow ? '' : ' no-flow'}`}
         ref={stageRef}
-        onPointerMove={onMove}
-        onPointerLeave={onLeave}
       >
         <div className="flowx-halo" aria-hidden="true" />
 
@@ -254,7 +233,6 @@ export function AutomationFlow() {
               <button
                 key={s.id}
                 className={`fnode s-${s.slot} t-${s.tone}${selected?.id === s.id ? ' is-open' : ''}${lit ? ' is-lit' : ''}`}
-                data-depth={s.depth}
                 data-slot={s.slot}
                 onClick={() => setSelected(selected?.id === s.id ? null : s)}
                 aria-expanded={selected?.id === s.id}
@@ -270,7 +248,7 @@ export function AutomationFlow() {
           })}
         </div>
 
-        <p className="flowx-hint">Move your cursor to tilt · click a stage to explore <span>✦</span></p>
+        <p className="flowx-hint">Click a stage to explore <span>✦</span></p>
       </div>
 
       {/* ── legend ──────────────────────────────────── */}
@@ -281,7 +259,7 @@ export function AutomationFlow() {
       </div>
 
       {/* ── explanation ─────────────────────────────── */}
-      <div className="flowx-detail mat" data-testid="flow-detail">
+      <div className="flowx-detail mat" data-testid="flow-detail" ref={detailRef}>
         {selected ? (
           <>
             <h3>{selected.title}</h3>
