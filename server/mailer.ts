@@ -1,4 +1,4 @@
-import { profile } from '../../src/data/profile.ts';
+import { profile } from '../src/data/profile.ts';
 import type { ContactMessage } from './validate.ts';
 import { renderEnquiry } from './email-template.ts';
 

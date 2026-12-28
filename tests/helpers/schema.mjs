@@ -1,5 +1,5 @@
 /**
- * A JSON Schema check covering exactly the keywords api/openapi.json uses.
+ * A JSON Schema check covering exactly the keywords public/openapi.json uses.
  *
  * Deliberately not ajv. The project carries six runtime dependencies and eleven
  * dev ones; pulling in a general validator to check six small schemas is not a

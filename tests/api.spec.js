@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { validate, responseSchema } from './helpers/schema.mjs';
-import spec from '../api/openapi.json' with { type: 'json' };
+import spec from '../public/openapi.json' with { type: 'json' };
 
 /**
  * Contract tests for the two API endpoints.
  *
  * Every assertion about a response body goes through the schemas in
- * api/openapi.json rather than through shapes copied into this file. If the
+ * public/openapi.json rather than through shapes copied into this file. If the
  * implementation and the published contract ever disagree, these fail — which
  * is the only thing that stops a spec becoming decoration.
  *

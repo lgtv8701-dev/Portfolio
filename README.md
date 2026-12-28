@@ -92,20 +92,48 @@ scrapers to lift.
 Static output. Any host works, but the router needs **all paths rewritten to
 `/index.html`** or deep links will 404.
 
-- **Netlify** — `public/_redirects` is already set up
-- **Vercel** — zero config, it detects Vite
-- **GitHub Pages** — needs `base` set in `vite.config.ts` plus a 404.html fallback
+- **Vercel** — `vercel.json`, with the functions in `api/`
+- **Netlify** — `netlify.toml` and `public/_redirects`, functions in `netlify/functions/`
+- **GitHub Pages** — static only; there is nowhere for the API to run
 
-Two rules matter, in this order:
+Both hosts are configured, because the handlers themselves are host-agnostic:
+`server/` holds the logic written against the Web platform's `Request` and
+`Response`, and each host gets a thin entry file. `server/http.ts` bridges Node's
+request and response objects for Vercel, which does not pass Web types.
 
-1. `/.well-known/*` must answer **404**, not the app shell. Lighthouse fetches
+Three routing rules matter, in this order:
+
+1. **`/api/*` must reach the functions and never the SPA fallback.** If a function
+   fails to deploy and a catch-all answers `POST /api/contact` with `index.html`
+   and a 200, the form reads that as success and tells the visitor their enquiry
+   was sent when nothing received it. Both configs exclude `/api` from the
+   fallback explicitly, rather than relying on match order.
+2. **`/.well-known/*` must answer 404**, not the app shell. Lighthouse fetches
    `/.well-known/ard.json`; HTML there reads as a broken agent manifest and scores
-   zero, while a real 404 is correctly ignored. `public/_redirects` covers Netlify
-   and a Vite middleware covers `dev`/`preview`; on any other host, add the
-   equivalent rule yourself.
-2. Everything else falls back to `/index.html` with a **200**.
+   zero, while a real 404 is correctly ignored. A Vite middleware covers
+   `dev` and `preview`.
+3. Everything else falls back to `/index.html` with a **200**.
 
-### Set your domain before deploying
+### Environment variables
+
+Set on the host, never in the repo:
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `RESEND_API_KEY` | yes | without it the contact endpoint answers 502 |
+| `CONTACT_TO` | no | defaults to the address on the contact page |
+| `CONTACT_FROM` | no | defaults to Resend's sandbox sender |
+
+Resend's sandbox sender only delivers to the address the Resend account was
+registered with. To receive at any other address, verify a domain in Resend and
+set `CONTACT_FROM` to something on it — that is also the SPF and DKIM step,
+without which the mail is accepted and filed as spam.
+
+### The site origin
+
+Both hosts expose it to the build, so there is normally nothing to set: Netlify
+supplies `URL` and `DEPLOY_PRIME_URL`, Vercel supplies `VERCEL_URL`. `SITE_URL`
+overrides them, for a custom domain or a local build:
 
 ```bash
 SITE_URL=https://your-domain.com npm run build

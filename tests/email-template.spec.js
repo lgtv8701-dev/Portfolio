@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { renderEnquiry } from '../netlify/lib/email-template.ts';
+import { renderEnquiry } from '../server/email-template.ts';
 
 /**
  * The enquiry email is built from text a stranger typed into a public form.

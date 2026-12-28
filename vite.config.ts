@@ -143,6 +143,26 @@ function securityHeaders(): Plugin {
         throw new Error('security-headers: no inline script found in index.html — the CSP hash ' +
           'list would be empty. If the theme-setter was removed, drop this check.')
       }
+      // vercel.json carries the same policy, but Vercel reads it from the repo
+      // rather than from the build output, so it cannot be generated here — it
+      // has to be committed. A stale hash there means every script on the
+      // deployed site is blocked, and nothing would say so until the page was
+      // opened. Fail the build instead.
+      const vercelPath = resolve('vercel.json')
+      try {
+        const vercel = readFileSync(vercelPath, 'utf8')
+        if (!hashes.every(h => vercel.includes(h))) {
+          throw new Error(
+            'vercel.json\'s Content-Security-Policy does not contain the inline ' +
+            `script hash this build produced (${hashes.join(' ')}). Update it, or ` +
+            'the deployed site will block its own theme-setter.',
+          )
+        }
+      } catch (err) {
+        // Missing file is fine: a Netlify-only checkout has no vercel.json.
+        if ((err as { code?: string }).code !== 'ENOENT') throw err
+      }
+
       writeFileSync(resolve(outDir, '_headers'), [
         '/*',
         `  Content-Security-Policy: ${policy(hashes, true)}`,

@@ -1,6 +1,6 @@
-import { handleContact } from '../lib/contact-handler.ts';
-import { resendMailer } from '../lib/mailer.ts';
-import { memoryStore } from '../lib/rate-limit.ts';
+import { handleContact } from '../../server/contact-handler.ts';
+import { resendMailer } from '../../server/mailer.ts';
+import { memoryStore } from '../../server/rate-limit.ts';
 
 /**
  * Netlify Functions v2 entry. Thin on purpose — everything worth testing lives

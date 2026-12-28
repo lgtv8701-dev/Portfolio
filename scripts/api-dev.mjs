@@ -12,9 +12,9 @@
  * RESEND_API_KEY is set. Tests must never put mail on the wire.
  */
 import { createServer } from 'node:http';
-import { handleContact, handleHealth } from '../netlify/lib/contact-handler.ts';
-import { resendMailer } from '../netlify/lib/mailer.ts';
-import { memoryStore } from '../netlify/lib/rate-limit.ts';
+import { handleContact, handleHealth } from '../server/contact-handler.ts';
+import { resendMailer } from '../server/mailer.ts';
+import { memoryStore } from '../server/rate-limit.ts';
 
 const port = Number(process.argv[2] ?? 8888);
 const store = memoryStore();

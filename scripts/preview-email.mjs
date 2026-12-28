@@ -10,7 +10,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderEnquiry } from '../netlify/lib/email-template.ts';
+import { renderEnquiry } from '../server/email-template.ts';
 
 const sample = {
   name: 'Priya Raman',
