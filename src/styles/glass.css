@@ -27,15 +27,18 @@
     linear-gradient(176deg, var(--card-top) 0%, transparent 38%, var(--card-floor) 100%),
     var(--mat);
   border-radius: 22px;
-  -webkit-backdrop-filter: blur(26px) saturate(215%) brightness(1.06);
-  backdrop-filter: blur(26px) saturate(215%) brightness(1.06);
+  /* The material IS the backdrop: more blur and saturation, and no
+        brightness lift. The brightness was washing the backdrop toward white,
+        which is half of why these read as painted panels instead of glass. */
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
   box-shadow:
     var(--sh),
     inset 0 1px 0 var(--card-inner),
     inset 0 -1px 0 var(--spec-base),
     /* soft inner halo: carries the rim's light a few px inward so the
        transition from border to fill has no visible step */
-    inset 0 0 22px -8px var(--card-edge);
+    inset 0 0 18px -10px var(--card-edge);
   transform:
     perspective(900px)
     rotateY(var(--rx3, 0deg))
@@ -69,20 +72,44 @@
   transition: background .45s;
 }
 
-/* (3) refractive rim */
+/* (3) refractive rim — real glass is optically thicker at its edge, so it
+   bends light differently there than through the middle.
+
+   The mask is FEATHERED, and that is the whole point. The obvious way to cut
+   a ring is the content-box plus mask-composite: exclude trick used on
+   ::before above, but that mask is binary: opaque out to the padding edge,
+   then nothing. Against a brightened backdrop that boundary shows up as a
+   rounded rectangle floating inside the card — a panel within a panel, which
+   is the exact "board" look this material is trying to avoid.
+
+   Four edge gradients composited with add instead: each runs solid for 6px
+   from its own side and fades out by 26px, and add makes the corners, where
+   two of them overlap, resolve to opaque rather than double-bright. Same
+   ring, no inner edge anywhere.
+
+   Moving this to a real <div> would not have helped: the hard line came from
+   the mask being binary, not from it being a pseudo-element. */
 .mat::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 14px;
   pointer-events: none;
   -webkit-backdrop-filter: blur(2px) saturate(150%) brightness(1.1);
   backdrop-filter: blur(2px) saturate(150%) brightness(1.1);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  -webkit-mask-image:
+    linear-gradient(to right,  #000 0 6px, transparent 26px),
+    linear-gradient(to left,   #000 0 6px, transparent 26px),
+    linear-gradient(to bottom, #000 0 6px, transparent 26px),
+    linear-gradient(to top,    #000 0 6px, transparent 26px);
+  mask-image:
+    linear-gradient(to right,  #000 0 6px, transparent 26px),
+    linear-gradient(to left,   #000 0 6px, transparent 26px),
+    linear-gradient(to bottom, #000 0 6px, transparent 26px),
+    linear-gradient(to top,    #000 0 6px, transparent 26px);
+  /* source-over is WebKit's spelling of add, and is also its default */
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
 }
 
 .mat-lift:hover { --lift: -5px; box-shadow: var(--sh-lift), inset 0 1px 0 var(--card-inner); }

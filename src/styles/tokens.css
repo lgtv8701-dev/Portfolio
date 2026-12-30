@@ -16,38 +16,40 @@
   /* Clear, not frosted. Apple's controls let the wallpaper read straight
      through; a .66 white fill was reading as white plastic. Text colours
      below are tuned for this value — see scripts/check-contrast.mjs. */
-  --mat: rgba(255, 255, 255, .38);
+  --mat: rgba(255, 255, 255, .26);
   --mat2: rgba(255, 255, 255, .50);
   --mat-thin: rgba(255, 255, 255, .24);
   --tile: rgba(255, 255, 255, .42);
   --overlay: #FAFBFE;
   /* layered fill: a top sheen and a cursor-following glow over the base tint */
-  --card-top: rgba(255, 255, 255, .58);
-  --card-glow: rgba(255, 255, 255, .45);
-  --card-inner: rgba(255, 255, 255, .92);
+  --card-top: rgba(255, 255, 255, .20);
+  --card-glow: rgba(255, 255, 255, .30);
+  --card-inner: rgba(255, 255, 255, .52);
   /* brightens the interior near the edge so the fill blends into the rim
      instead of meeting it at a hard seam */
-  --card-edge: rgba(255, 255, 255, .92);
-  --card-floor: rgba(28, 33, 74, .07);
+  --card-edge: rgba(255, 255, 255, .52);
+  --card-floor: rgba(28, 33, 74, .035);
 
   /* The rim is the defining feature: bright the whole way round, brightest
      at the top-left. It never fades out, or the edge disappears. */
-  --spec1: rgba(255, 255, 255, 1);
-  --spec2: rgba(255, 255, 255, .58);
-  --spec3: rgba(255, 255, 255, .40);
+  --spec1: rgba(255, 255, 255, .80);
+  --spec2: rgba(255, 255, 255, .38);
+  --spec3: rgba(255, 255, 255, .24);
   --spec-base: rgba(9, 12, 24, .05);
   --hairline: rgba(9, 12, 24, .07);
 
-  /* four layers: hairline, contact, mid lift, wide ambient. In the light
-     theme this is what separates a pane from the page. */
-  --sh: 0 0 0 .5px rgba(9, 12, 24, .06),
-        0 2px 4px -1px rgba(28, 33, 74, .10),
-        0 12px 24px -8px rgba(28, 33, 74, .20),
-        0 32px 60px -24px rgba(28, 33, 74, .26);
-  --sh-lift: 0 0 0 .5px rgba(9, 12, 24, .08),
-        0 4px 8px -2px rgba(28, 33, 74, .14),
-        0 20px 36px -12px rgba(28, 33, 74, .26),
-        0 48px 80px -28px rgba(28, 33, 74, .32);
+  /* Tight, not floating. A wide ambient shadow is what made these read as
+     boards hovering over the page rather than material lying on it — the
+     backdrop blur, not the drop shadow, is what should separate pane from
+     page. */
+  --sh: 0 0 0 .5px rgba(9, 12, 24, .05),
+        0 1px 2px rgba(28, 33, 74, .05),
+        0 6px 14px -6px rgba(28, 33, 74, .12),
+        0 16px 32px -18px rgba(28, 33, 74, .14);
+  --sh-lift: 0 0 0 .5px rgba(9, 12, 24, .07),
+        0 2px 4px rgba(28, 33, 74, .07),
+        0 10px 22px -8px rgba(28, 33, 74, .16),
+        0 24px 44px -22px rgba(28, 33, 74, .18);
 
   --txt: #0B0D14;  --mut: #434A5D;  --fnt: #4A5165;
   --acc: #4338CA;  --acc-fill: #4F46E5;  --acc-soft: rgba(79, 70, 229, .08);
@@ -89,27 +91,27 @@
   --bop: .46;  --bblur: 88px;
   --mesh: rgba(255, 255, 255, .05);
 
-  --mat: rgba(255, 255, 255, .085);
+  --mat: rgba(255, 255, 255, .055);
   --mat2: rgba(255, 255, 255, .12);
   --mat-thin: rgba(255, 255, 255, .05);
   --tile: rgba(255, 255, 255, .075);
   --overlay: #171822;
-  --card-top: rgba(255, 255, 255, .09);
+  --card-top: rgba(255, 255, 255, .05);
   --card-glow: rgba(165, 180, 252, .12);
-  --card-inner: rgba(255, 255, 255, .20);
-  --card-edge: rgba(255, 255, 255, .22);
+  --card-inner: rgba(255, 255, 255, .13);
+  --card-edge: rgba(255, 255, 255, .14);
   --card-floor: rgba(0, 0, 0, .35);
 
-  --spec1: rgba(255, 255, 255, .62);
-  --spec2: rgba(255, 255, 255, .24);
-  --spec3: rgba(255, 255, 255, .14);
+  --spec1: rgba(255, 255, 255, .44);
+  --spec2: rgba(255, 255, 255, .17);
+  --spec3: rgba(255, 255, 255, .10);
   --spec-base: rgba(0, 0, 0, .35);
   --hairline: rgba(255, 255, 255, .09);
 
-  --sh: 0 0 0 .5px rgba(255, 255, 255, .06), 0 10px 20px -12px rgba(0, 0, 0, .6),
-        0 28px 56px -28px rgba(0, 0, 0, .7);
-  --sh-lift: 0 0 0 .5px rgba(255, 255, 255, .1), 0 18px 32px -14px rgba(0, 0, 0, .65),
-        0 42px 72px -32px rgba(0, 0, 0, .75);
+  --sh: 0 0 0 .5px rgba(255, 255, 255, .05), 0 5px 12px -8px rgba(0, 0, 0, .5),
+        0 16px 30px -20px rgba(0, 0, 0, .55);
+  --sh-lift: 0 0 0 .5px rgba(255, 255, 255, .09), 0 9px 20px -10px rgba(0, 0, 0, .55),
+        0 24px 42px -24px rgba(0, 0, 0, .6);
 
   --txt: #F5F5F7;  --mut: #CDD2DB;  --fnt: #C2C7D3;
   --acc: #A5B4FC;  --acc-fill: #5D5FEA;  --acc-soft: rgba(129, 140, 248, .12);

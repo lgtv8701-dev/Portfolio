@@ -22,7 +22,11 @@ import { useEffect } from 'react';
  */
 const CARD = '.mat, .fnode, .wcard';
 const GLOW_ONLY = '.tile';
-const MAX_TILT = 3.5;
+// 1.5, not 3.5: at three and a half degrees the card visibly turns, which
+// reads as a solid panel pivoting. Glass should feel like light moving across
+// a surface, so the cursor glow now does most of the work and the rotation is
+// only enough to suggest the surface is not flat.
+const MAX_TILT = 1.5;
 
 export function useCardCursor() {
   useEffect(() => {
