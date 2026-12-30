@@ -1,8 +1,11 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { usePageTitle } from '../usePageTitle';
 import { profile, awards, certifications, metrics } from '../data/profile';
 import { approach } from '../data/approach';
 import { SectionHead } from '../components/SectionHead';
+import portrait264 from '../assets/nikhil-264.webp';
+import portrait396 from '../assets/nikhil-396.webp';
 
 export function About() {
   usePageTitle('About', `${profile.role} based in ${profile.location}.`);
@@ -14,11 +17,27 @@ export function About() {
         kicker="About" title="Nikhil Mishra" />
 
         <div className="caps">
-          {/* No headshot — a monogram keeps the page consistent and needs
-              nothing from anyone. Centred in the card, which stretches to the
-              height of the narrative beside it. */}
+          {/* Centred in the card, which stretches to the height of the narrative
+              beside it. alt is empty on purpose: the h1 directly above already
+              says the name, so a description here would only repeat it. */}
           <div className="mat cap about-id">
-            <span className="about-sigil sigil" aria-hidden="true">{profile.initials}</span>
+            <span
+              className="about-photo"
+              /* The rim paints with the picture itself, so CSS needs the URL. The
+                 small file on purpose: it is blurred 7px, so 264px is already
+                 more detail than survives, and on a 2x screen it is the very
+                 file the <img> loaded — no second download. */
+              style={{ '--portrait': `url(${portrait264})` } as CSSProperties}
+            >
+              <img
+                src={portrait264}
+                srcSet={`${portrait264} 2x, ${portrait396} 3x`}
+                width={132}
+                height={132}
+                alt=""
+                decoding="async"
+              />
+            </span>
             <p>
               <strong>{profile.role}</strong>
               <span>{profile.location}</span>

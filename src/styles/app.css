@@ -448,21 +448,86 @@ section { padding-bottom: 104px; }
   gap: 26px; text-align: center; min-height: 270px; }
 .about-id p { display: grid; gap: 5px; margin: 0; }
 .about-id strong { font-size: 16px; font-weight: 600; color: var(--txt); }
-/* scoped to the paragraph: an unscoped `span` also matched .about-sigil,
-   which stripped the monogram's white and shrank it to 14px */
+/* scoped to the paragraph so the rule cannot reach into the portrait wrapper */
 .about-id p span { font-size: 14.5px; color: var(--mut); }
 
-/* Same mark as the nav and footer, scaled up. Only size and shadow depth change. */
-.about-sigil {
-  width: 132px; height: 132px; border-radius: 38px;
-  font-size: 50px; letter-spacing: -.02em;
+/* ── The portrait, in the slot the monogram used to hold ───────────────
+   132px, and there is no border drawn anywhere. What looks like a glass rim is
+   the photograph itself going out of focus toward the edge:
+
+     ::before   the same image, oversized and blurred, filling the whole circle
+     img        the sharp image over it, DISSOLVED at the edge by a radial mask
+                so it melts into that blur instead of ending on a line. It holds
+                sharp to 84% of the radius, so the soft band is about 10px —
+                wide enough to read as glass, narrow enough not to eat the face
+     ::after    a sheen across the whole disc, brightest where the light lands
+
+   The earlier version gave the photo a hairline and a contact shadow and sat it
+   inside a painted ring. That is what made it read as a separate disc dropped
+   into a hole — two edges, both hard. There is now exactly one edge, the
+   outside of the circle, and the transition inward is entirely gradual.
+
+   Deliberately NO backdrop-filter. This sits inside .mat, which already has
+   one, and a nested backdrop-filter starts a new backdrop root — the card's
+   blur stops applying and the page shows through sharp behind it. A plain
+   filter on a child of its own does not do that, which is why the blur is
+   here rather than on the glass layer. */
+.about-photo {
+  position: relative; display: grid; place-items: center; isolation: isolate;
+  width: 132px; height: 132px; border-radius: 50%; overflow: hidden;
   box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, .24),
-    inset 0 2px 0 rgba(255, 255, 255, .6),
-    inset 0 -8px 22px rgba(40, 18, 110, .4),
-    0 3px 6px -1px rgba(79, 46, 220, .3),
-    0 18px 34px -12px rgba(79, 46, 220, .5),
-    0 38px 64px -24px rgba(79, 46, 220, .4);
+    0 2px 4px -1px rgba(79, 46, 220, .20),
+    0 14px 28px -10px rgba(79, 46, 220, .34),
+    0 34px 58px -22px rgba(79, 46, 220, .28),
+    inset 0 0 0 1px var(--hairline);
+}
+/* the out-of-focus bed. Inset NEGATIVELY so the blur is fed by pixels from
+   beyond the edge — blurring a circle that stops at the edge fades it to
+   transparent and the rim goes pale. overflow clips it back to the circle. */
+.about-photo::before {
+  content: ''; position: absolute; inset: -11px; z-index: 0;
+  border-radius: 50%;
+  background: var(--portrait) center / cover no-repeat;
+  filter: blur(5px) saturate(1.25) brightness(1.06);
+}
+.about-photo img {
+  position: relative; z-index: 1;
+  width: 132px; height: 132px; border-radius: 50%;
+  object-fit: cover; display: block;
+  /* no ring, no shadow: either would re-draw the seam this mask removes */
+  -webkit-mask: radial-gradient(closest-side circle,
+    #000 84%, rgba(0, 0, 0, .82) 91%, rgba(0, 0, 0, .36) 97%, transparent 100%);
+  mask: radial-gradient(closest-side circle,
+    #000 84%, rgba(0, 0, 0, .82) 91%, rgba(0, 0, 0, .36) 97%, transparent 100%);
+}
+/* glass over the whole disc — no ring mask, so it adds no edge of its own */
+.about-photo::after {
+  content: ''; position: absolute; inset: 0; z-index: 2;
+  border-radius: 50%; pointer-events: none;
+  background:
+    radial-gradient(135% 135% at 20% 8%,
+      rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .16) 24%, transparent 52%),
+    radial-gradient(125% 125% at 84% 94%,
+      rgba(255, 255, 255, .38) 0%, transparent 44%);
+}
+/* Dark: the bed is dimmed rather than brightened, and the sheen catches far
+   less light, or it reads as polished chrome against a dark card. */
+:root[data-theme="dark"] .about-photo {
+  box-shadow:
+    0 2px 4px -1px rgba(0, 0, 0, .5),
+    0 14px 28px -10px rgba(0, 0, 0, .6),
+    0 34px 58px -22px rgba(40, 18, 110, .5),
+    inset 0 0 0 1px var(--hairline);
+}
+:root[data-theme="dark"] .about-photo::before {
+  filter: blur(5px) saturate(1.15) brightness(.70);
+}
+:root[data-theme="dark"] .about-photo::after {
+  background:
+    radial-gradient(135% 135% at 20% 8%,
+      rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .08) 26%, transparent 54%),
+    radial-gradient(125% 125% at 84% 94%,
+      rgba(255, 255, 255, .20) 0%, transparent 46%);
 }
 
 /* ═══════════ OUTCOMES ═══════════ */
