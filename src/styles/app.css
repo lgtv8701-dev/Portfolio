@@ -50,8 +50,10 @@ section { padding-bottom: 104px; }
 .nav { position: sticky; top: 14px; z-index: 80; margin: 14px var(--gutter) 0;
   display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 999px;
   background: var(--mat2);
-  -webkit-backdrop-filter: blur(26px) saturate(215%) brightness(1.06);
-  backdrop-filter: blur(26px) saturate(215%) brightness(1.06);
+  /* same material as .mat: the cards lost the brightness lift, and a nav that
+     keeps it reads as a different substance sitting above them */
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
   box-shadow: var(--sh); transition: background .45s, box-shadow .35s; }
 .nav::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
   pointer-events: none;
