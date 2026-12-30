@@ -107,12 +107,24 @@
   50%      { background-position: -30% 0; opacity: .55; }
 }
 
-/* 3 — squash while travelling, then settle */
+/* 3 — squash while travelling, then settle.
+
+   These radii are in px on BOTH axes, and never 999px, for a reason that is
+   easy to get wrong. CSS clamps border-radius with a SINGLE factor f — the
+   smallest ratio of a side's length to the sum of the radii on it — and then
+   scales every radius by it. "999px / 70%" on a 67x39 pill therefore asks for
+   a 999px horizontal radius, f becomes 67/1998 = 0.034, and the 27.3px
+   vertical radius is scaled down with it to 0.9px: square corners, the exact
+   opposite of a squash.
+
+   Half the height on both axes is the stadium the pill rests at, so 0% and
+   100% match the base 999px seamlessly; 34% of the height flattens it. Each
+   side's radii then sum to at most the side itself, so f stays 1. */
 .lm.is-moving { animation: lm-squash .42s cubic-bezier(.34, 1.26, .48, 1); }
 @keyframes lm-squash {
-  0%   { border-radius: 999px; }
-  45%  { border-radius: 999px / 70%; }
-  100% { border-radius: 999px; }
+  0%   { border-radius: calc(var(--lm-h, 36px) / 2); }
+  45%  { border-radius: calc(var(--lm-h, 36px) / 2) / calc(var(--lm-h, 36px) * .34); }
+  100% { border-radius: calc(var(--lm-h, 36px) / 2); }
 }
 
 /* text sitting on the metal needs to flip to the metal's own contrast */

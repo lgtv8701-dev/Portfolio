@@ -152,6 +152,40 @@ test.describe('liquid metal indicator', () => {
     ).not.toBe(startedAt);
   });
 
+  // Regression: the squash keyframe was "border-radius: 999px / 70%". CSS clamps
+  // radii with ONE factor — the smallest ratio of a side to the radii on it —
+  // and applies it to every radius. The 999px horizontal value drove that factor
+  // to 0.034 on a 67x39 pill, which dragged the 27.3px vertical radius down to
+  // 0.9px. Mid-travel the pill turned square, then sprang back.
+  test('the pill flattens while travelling and never goes square', async ({ page }) => {
+    await page.goto('/work');
+    const lm = page.locator('.filters .lm');
+    await expect.poll(async () => (await box(lm)).w).toBeGreaterThan(10);
+
+    // Sampled every frame rather than polled: this asserts something never
+    // happens during the move, and a poll would pass on its first read without
+    // ever seeing the frame where the corner collapsed.
+    const seen = await page.evaluate(async () => {
+      const el = document.querySelector('.filters .lm');
+      const out = [];
+      let stop = false;
+      const tick = () => { if (stop) return; out.push(getComputedStyle(el).borderRadius); requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      [...document.querySelectorAll('.filters button')]
+        .find(b => b.textContent.trim() === 'Banking')?.click();
+      await new Promise(r => setTimeout(r, 700));
+      stop = true;
+      return out;
+    });
+
+    // "19.6px" means both axes; "19.6px / 13.2px" gives the vertical separately.
+    const vertical = (v) => { const p = v.split('/'); return parseFloat(p[1] ?? p[0]); };
+    const radii = seen.map(vertical).filter(n => Number.isFinite(n));
+    expect(radii.length).toBeGreaterThan(3);              // the move was really sampled
+    expect(Math.min(...radii)).toBeGreaterThan(6);        // never collapses to a square
+    expect(Math.min(...radii)).toBeLessThan(Math.max(...radii)); // and it did flatten
+  });
+
   test('the active label stays legible on the metal', async ({ page }) => {
     await page.goto('/work');
     const colour = await page.getByRole('button', { name: 'All', exact: true })

@@ -40,6 +40,11 @@ export function LiquidIndicator({ deps }: { deps: unknown[] }) {
     el.style.opacity = '1';
     el.style.width = `${a.width}px`;
     el.style.height = `${a.height}px`;
+    // The squash keyframes need the height in px. They cannot use 999px for the
+    // horizontal radius: CSS scales every radius by one factor, the smallest
+    // ratio of a side to the radii on it, so a huge horizontal value drags the
+    // vertical one down with it and the pill goes square. See liquid.css.
+    el.style.setProperty('--lm-h', `${a.height}px`);
     el.style.transform = `translate(${a.left - p.left}px, ${a.top - p.top}px)`;
     if (!animate) {
       // flush, then restore the transition so the next move animates
