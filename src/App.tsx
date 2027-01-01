@@ -6,6 +6,7 @@ import { Backdrop } from './components/Backdrop';
 import { Nav } from './components/Nav';
 import { Footer } from './components/Footer';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Home } from './pages/Home';
 import { Work } from './pages/Work';
 import { WorkDetail } from './pages/WorkDetail';
@@ -61,6 +62,14 @@ export function App() {
           on for the project in the Vercel dashboard: until then this renders
           nothing and costs nothing. */}
       <Analytics />
+      {/* Real-user Core Web Vitals, which is the half the lab numbers cannot
+          give. Every CLS figure quoted for this site was measured here, on
+          Chromium, on a fast machine — this reports what actual visitors get,
+          on their browsers and their connections, which matters for a page
+          that was tuned to CLS 0 and has never been checked on Firefox or
+          WebKit in the wild. Same-origin under /_vercel/speed-insights, so
+          the CSP's 'self' covers it as it does analytics. */}
+      <SpeedInsights />
     </>
   );
 }
