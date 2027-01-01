@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useCardCursor } from './useCardCursor';
-import { IconSprite } from './components/IconSprite';
 import { Backdrop } from './components/Backdrop';
 import { Nav } from './components/Nav';
 import { Footer } from './components/Footer';
+import { Analytics } from '@vercel/analytics/react';
 import { Home } from './pages/Home';
 import { Work } from './pages/Work';
 import { WorkDetail } from './pages/WorkDetail';
@@ -32,7 +32,6 @@ export function App() {
 
   return (
     <>
-      <IconSprite />
       <Backdrop />
       <ScrollToTop />
       <a className="skip-link" href="#main">Skip to content</a>
@@ -54,6 +53,14 @@ export function App() {
         </ErrorBoundary>
       </main>
       <Footer />
+      {/* Page views only, and no cookie — so there is no consent banner to
+          add, and nothing to declare. The script and its beacon are both
+          same-origin under /_vercel/insights, which the CSP's 'self' already
+          covers; a third-party analytics script would have needed the policy
+          widened, which is most of why this one. It still has to be switched
+          on for the project in the Vercel dashboard: until then this renders
+          nothing and costs nothing. */}
+      <Analytics />
     </>
   );
 }

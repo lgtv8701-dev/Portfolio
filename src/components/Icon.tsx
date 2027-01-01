@@ -11,7 +11,11 @@ export function Icon({ id, title, className }: Props) {
   return (
     <svg className={cls || undefined} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true}>
       {title && <title>{title}</title>}
-      <use href={`#i-${id}`} />
+      {/* The sprite is a separate, cacheable file rather than inlined markup
+          in the bundle. Same origin, so no CORS; the fills are baked into the
+          symbols, and the invert for black marks applies to this host <svg>,
+          which does carry into the referenced content. */}
+      <use href={`/sprite.svg#i-${id}`} />
     </svg>
   );
 }
