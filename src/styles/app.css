@@ -23,17 +23,26 @@ section { padding-bottom: 104px; }
 .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .wash { position: absolute; inset: 0;
   background: linear-gradient(165deg, var(--w1), var(--w2) 50%, var(--w3)); }
+/* The colour behind the glass. These used to drift on 38-52s loops; the motion
+   is gone by request but the colour stays, because the blobs ARE the palette —
+   without them both themes collapse to near-white and near-black, and the glass
+   has nothing left worth blurring.
+
+   Each one now sits at the midpoint of the path it used to travel, rather than
+   at the start, so the composition matches what the page looked like on average
+   rather than at one end of the loop. No will-change: nothing transforms now,
+   and holding four viewport-sized layers on the compositor for nothing is a
+   real cost on a phone. */
 .blob { position: absolute; border-radius: 50%; filter: blur(var(--bblur));
-  opacity: var(--bop); will-change: transform; transition: opacity .45s, background .45s; }
-.b1 { width: 620px; height: 620px; background: var(--blob1); top: -200px; left: -120px; animation: d1 38s ease-in-out infinite; }
-.b2 { width: 520px; height: 520px; background: var(--blob2); top: 30%; right: -180px; animation: d2 46s ease-in-out infinite; }
-.b3 { width: 700px; height: 700px; background: var(--blob3); bottom: -320px; left: 30%; animation: d3 52s ease-in-out infinite; }
+  opacity: var(--bop); transition: opacity .45s, background .45s; }
+.b1 { width: 620px; height: 620px; background: var(--blob1); top: -200px; left: -120px;
+  transform: translate(90px, 70px) scale(1.12); }
+.b2 { width: 520px; height: 520px; background: var(--blob2); top: 30%; right: -180px;
+  transform: translate(-80px, 60px) scale(1.08); }
+.b3 { width: 700px; height: 700px; background: var(--blob3); bottom: -320px; left: 30%;
+  transform: translate(60px, -90px) scale(1.06); }
 .b4 { width: 440px; height: 440px; background: var(--blob4); top: 62%; left: 4%;
-  animation: d4 44s ease-in-out infinite; opacity: calc(var(--bop) * .62); }
-@keyframes d1 { 50% { transform: translate(90px, 70px) scale(1.12); } }
-@keyframes d2 { 50% { transform: translate(-80px, 60px) scale(1.08); } }
-@keyframes d3 { 50% { transform: translate(60px, -90px) scale(1.06); } }
-@keyframes d4 { 50% { transform: translate(110px, -70px) scale(1.14); } }
+  transform: translate(110px, -70px) scale(1.14); opacity: calc(var(--bop) * .62); }
 
 /* a faint grid gives the blur hard EDGES to smear, not just haze */
 .mesh { position: absolute; inset: 0;
@@ -42,14 +51,6 @@ section { padding-bottom: 104px; }
   background-size: 62px 62px;
   -webkit-mask-image: radial-gradient(130% 90% at 50% 0%, #000 30%, transparent 78%);
   mask-image: radial-gradient(130% 90% at 50% 0%, #000 30%, transparent 78%); }
-
-/* Still water. Mid-grey is neutral under `overlay`, so flat water is
-   invisible and waves both lighten and darken rather than only adding white.
-   Stretched from a quarter-resolution canvas: the browser's own smoothing is
-   doing the anti-aliasing, which is why the simulation can be this coarse. */
-.ripple { position: absolute; inset: 0; width: 100%; height: 100%;
-  mix-blend-mode: overlay; opacity: .85; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .ripple { display: none; } }
 
 .grain { position: absolute; inset: 0; opacity: .03;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
@@ -104,9 +105,9 @@ section { padding-bottom: 104px; }
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, .22),
     inset 0 1.5px 0 rgba(255, 255, 255, .55),
-    inset 0 -3px 8px rgba(40, 18, 110, .38),
-    0 2px 5px -1px rgba(79, 46, 220, .42),
-    0 8px 18px -8px rgba(79, 46, 220, .45);
+    inset 0 -3px 8px rgb(var(--acc-deep-rgb) / .38),
+    0 2px 5px -1px rgb(var(--acc-rgb) / .42),
+    0 8px 18px -8px rgb(var(--acc-rgb) / .45);
 }
 /* specular sweep across the top-left, as on a moulded surface */
 .sigil::after {
@@ -159,7 +160,6 @@ section { padding-bottom: 104px; }
    of all three lighting up at the same instant. */
 .sigil .shim-layer                  { animation-delay: 0s; }
 .brand > span:not(.sigil) .shim-layer { animation-delay: .6s; }
-.nav-role .shim-layer               { animation-delay: 1.2s; }
 
 /* The monogram's letters are near-white on purple, so a white sweep would be
    invisible against them. The glyphs sit at 88% instead and the sweep lifts
@@ -170,28 +170,8 @@ section { padding-bottom: 104px; }
   background-image: linear-gradient(100deg, transparent 38%, #fff 50%, transparent 62%);
 }
 
-.brand:hover .shim-layer, .nav-role:hover .shim-layer { animation-duration: 4.5s; }
+.brand:hover .shim-layer { animation-duration: 4.5s; }
 
-.nav-role { position: relative; display: none; align-items: center;
-  margin-left: 15px; padding-left: 17px;
-  border-left: 1px solid var(--hairline);
-  font-family: var(--font-display);
-  font-size: 15px; font-weight: 500; color: var(--fnt);
-  white-space: nowrap; letter-spacing: .012em;
-  /* The same recipe, dialled down. A full extrusion on 15px text closes up the
-     counters and turns to mud, so this keeps the specular edge and the cast
-     and drops the two solid steps. */
-  text-shadow:
-    0 -1px 0 var(--wm-hi),
-    0 1px 2px var(--wm-sh);
-  /* Optical baseline correction. The nav centres each item's box, but a
-     centred box only centres the baseline when ascent and descent are
-     symmetrical. Measured at these two sizes: the name's baseline sits
-     (19-5)/2 = 7px below its box centre, the role's (15-4)/2 = 5.5px, so the
-     role rode 1.5px high. Shifting the whole span moves the divider with it,
-     which at 1px is imperceptible and keeps the markup flat. */
-  transform: translateY(1.5px); }
-@media (min-width: 1180px) { .nav-role { display: flex; } }
 .nav .links a { color: var(--mut); text-decoration: none; padding: 8px 15px;
   border-radius: 999px; transition: .22s; }
 .nav .links a:hover { color: var(--txt); background: var(--acc-soft); }
@@ -286,7 +266,14 @@ section { padding-bottom: 104px; }
    type, after Roman Klčo's Blender piece. The rotateX is what gives it an
    edge to catch light; it opens up on hover, which is the whole trick --
    without the tilt the inset shadow just reads as a flat groove. */
-.tgl { position: relative; width: 88px; height: 34px; flex: none;
+/* One size, three numbers. The knob and its travel used to be written out as
+   26px and 54px, which are both derived: the knob is the height less the
+   padding on each side, and the travel is the width less the height. Writing
+   them as literals meant changing the size anywhere else got two of the three
+   wrong, which is why the mobile size below is a variable change and nothing
+   more. */
+.tgl { --tgl-w: 88px; --tgl-h: 34px; --tgl-pad: 4px; --tgl-word: 9.5px;
+  position: relative; width: var(--tgl-w); height: var(--tgl-h); flex: none;
   padding: 0; border: none; background: transparent; cursor: pointer;
   perspective: 420px; }
 
@@ -304,9 +291,9 @@ section { padding-bottom: 104px; }
 
 /* The label sits opposite the knob, lit from inside the channel. */
 .tgl-word { position: absolute; top: 50%; translate: 0 -50%;
-  font: 700 9.5px/1 var(--font-mono); letter-spacing: .15em;
+  font: 700 var(--tgl-word)/1 var(--font-mono); letter-spacing: .15em;
   transition: opacity .3s ease; }
-.w-dark  { right: 12px; color: #FFC79A;
+.w-dark  { right: calc(var(--tgl-pad) * 3); color: #FFC79A;
   text-shadow: 0 0 6px rgba(255, 138, 61, .95), 0 0 15px rgba(255, 122, 36, .75); }
 /* The reference has this word glowing white, but that is a 3D render where
    it is an emissive material against a mid-blue body. Flat, on a pale track,
@@ -315,18 +302,20 @@ section { padding-bottom: 104px; }
    dark slate with a light edge beneath, 7.4:1 at the darkest end of the track
    and 9.6:1 at the lightest. The dark half keeps the amber glow, which is
    10.8:1 and needs no help. */
-.w-light { left: 12px; color: #27364A;
+.w-light { left: calc(var(--tgl-pad) * 3); color: #27364A;
   text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0 10px rgba(255, 255, 255, .5); }
 :root[data-theme="light"] .w-dark  { opacity: 0; }
 :root[data-theme="dark"]  .w-light { opacity: 0; }
 
-.tgl-knob { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px;
+.tgl-knob { position: absolute; top: var(--tgl-pad); left: var(--tgl-pad);
+  width: calc(var(--tgl-h) - 2 * var(--tgl-pad));
+  height: calc(var(--tgl-h) - 2 * var(--tgl-pad));
   border-radius: 50%; background: var(--tgl-knob);
   box-shadow: 0 2px 4px -1px var(--tgl-knob-sh), 0 5px 10px -3px var(--tgl-knob-sh),
               inset 0 1px 0 var(--tgl-rim), inset 0 -2px 4px rgba(0, 0, 0, .25);
   transition: transform .42s cubic-bezier(.34, 1.26, .5, 1), background .45s; }
 /* dark keeps the knob left with DARK lit beside it, as in the reference */
-:root[data-theme="light"] .tgl-knob { transform: translateX(54px); }
+:root[data-theme="light"] .tgl-knob { transform: translateX(calc(var(--tgl-w) - var(--tgl-h))); }
 
 /* ═══════════ SECTION HEADINGS ═══════════ */
 .shead { display: flex; align-items: flex-end; justify-content: space-between;
@@ -357,7 +346,9 @@ section { padding-bottom: 104px; }
 .hero h1 { font-size: clamp(34px, 4.4vw, 56px); font-weight: 700; letter-spacing: -.035em;
   margin-bottom: 18px; max-width: 19ch; }
 .hero h1 em { font-style: normal;
-  background: linear-gradient(100deg, var(--acc-fill), #8B5CF6);
+  /* The second stop was a literal violet, which survived the palette change
+     and left the headline fading from teal into purple. */
+  background: linear-gradient(100deg, var(--acc-fill), var(--sigil-1));
   -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lede { font-size: 17.5px; line-height: 1.62; color: var(--mut); max-width: 62ch; margin-bottom: 28px; }
 .lede b { color: var(--txt); font-weight: 600; }
@@ -419,10 +410,15 @@ section { padding-bottom: 104px; }
 .work.two { grid-template-columns: repeat(2, 1fr); }
 .wcard { padding: 22px; display: flex; flex-direction: column; gap: 14px; text-decoration: none; }
 .wtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.icluster { display: flex; }
-.icluster .tile.sm { margin-left: -9px;
+/* These used to overlap by -9px, as a stacked motif. A .tile.sm is 38px with
+   a 19px glyph centred in it, which leaves 9.5px of padding — so a 9px overlap
+   cleared the logo beneath by half a pixel, and the tile's own border took
+   that back. The logos clipped. A gap of 7px, the same as the timeline rows
+   use for these tiles, removes the ambiguity rather than tuning the overlap
+   to a value that only just works. */
+.icluster { display: flex; gap: 7px; }
+.icluster .tile.sm {
   box-shadow: 0 0 0 .5px var(--hairline), inset 0 1px 0 var(--spec1), 0 3px 8px -3px rgba(28, 33, 74, .2); }
-.icluster .tile.sm:first-child { margin-left: 0; }
 .dom { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase;
   color: var(--fnt); font-weight: 500; }
 .wcard :is(h2, h3) { font-size: 19px; letter-spacing: -.025em; }
@@ -486,9 +482,9 @@ section { padding-bottom: 104px; }
   position: relative; display: grid; place-items: center; isolation: isolate;
   width: 132px; height: 132px; border-radius: 50%; overflow: hidden;
   box-shadow:
-    0 2px 4px -1px rgba(79, 46, 220, .20),
-    0 14px 28px -10px rgba(79, 46, 220, .34),
-    0 34px 58px -22px rgba(79, 46, 220, .28),
+    0 2px 4px -1px rgb(var(--acc-rgb) / .20),
+    0 14px 28px -10px rgb(var(--acc-rgb) / .34),
+    0 34px 58px -22px rgb(var(--acc-rgb) / .28),
     inset 0 0 0 1px var(--hairline);
 }
 /* the out-of-focus bed. Inset NEGATIVELY so the blur is fed by pixels from
@@ -526,7 +522,7 @@ section { padding-bottom: 104px; }
   box-shadow:
     0 2px 4px -1px rgba(0, 0, 0, .5),
     0 14px 28px -10px rgba(0, 0, 0, .6),
-    0 34px 58px -22px rgba(40, 18, 110, .5),
+    0 34px 58px -22px rgb(var(--acc-deep-rgb) / .5),
     inset 0 0 0 1px var(--hairline);
 }
 :root[data-theme="dark"] .about-photo::before {
@@ -679,12 +675,17 @@ footer { padding: 64px 0 40px; }
   .ncell:nth-child(2) { border-right: none; }
   .ncell:nth-child(-n+2) { border-bottom: 1px solid var(--hairline); }
   .tlrow { grid-template-columns: 1fr; gap: 10px; }
-  /* Collapsed: logo on the left, controls grouped on the right. Only the page
-     links fold into the menu — the theme toggle and Contact stay reachable in
-     one tap. The auto margin is already on .theme-icon at every width, so the
-     group stays right-aligned once the links go. */
+  /* Collapsed: logo on the left, controls grouped on the right. The page links
+     and Contact both fold into the menu; only the theme toggle stays out, since
+     it is a setting rather than a destination and costs one tap either way. The
+     auto margin is already on .theme-icon at every width, so the group stays
+     right-aligned once the links go. */
   .nav .links { display: none; }
+  .nav .contact-btn { display: none; }
   .nav .menubtn { display: grid; }
+  /* Smaller here: on a 375px bar the full-size toggle took a third of the
+     width, next to a brand and a hamburger. Only the variables change. */
+  .nav .tgl { --tgl-w: 64px; --tgl-h: 27px; --tgl-pad: 3px; --tgl-word: 8px; }
   .shead { flex-direction: column; align-items: flex-start; }
   .marq { flex-direction: column; align-items: flex-start; gap: 14px; }
   .marq .run { width: 100%; }
@@ -722,11 +723,15 @@ footer { padding: 64px 0 40px; }
 }
 
 /* The pill needs the bar's width. On a phone the words go and it becomes a
-   plain switch, which still reads as the same control. */
+   plain switch, which still reads as the same control.
+
+   Variables only. This block used to set width and the knob travel as
+   literals, which silently disagreed with the knob size the moment the height
+   changed — the knob stopped reaching the end of its track. Height stays at
+   26px because WCAG 2.2's target-size minimum is 24. */
 @media (max-width: 560px) {
-  .tgl { width: 54px; }
+  .nav .tgl { --tgl-w: 52px; --tgl-h: 26px; --tgl-pad: 3px; }
   .tgl-word { display: none; }
-  :root[data-theme="light"] .tgl-knob { transform: translateX(20px); }
 }
 
 /* The submit sits beside a reset once the form has been used. */
@@ -735,3 +740,247 @@ footer { padding: 64px 0 40px; }
 /* The contact form's honeypot. Off-screen rather than display:none — some bots
    skip what is not rendered, and the field only works if they find it. */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* ═══════════ DEMO — run a test ═══════════
+   Two panes: the spec on the left, the app it drives on the right. The app is
+   a plain set of divs, not an iframe — nothing here is a real browser, and
+   pretending otherwise with a frame would invite the reader to think a real
+   run is happening in the page. */
+/* This page is a widget, not an essay — the heading earns less room here than
+   on a page someone is going to read down. */
+.page-top:has(+ .demo) { margin-bottom: 18px; }
+.page-top:has(+ .demo) .shead p { max-width: 62ch; }
+.demo { display: grid; gap: 14px; }
+
+.demo-controls { padding: 18px 20px; display: grid; gap: 14px;
+  grid-template-columns: auto 1fr; align-items: center; }
+.demo-actions { display: flex; gap: 10px; }
+.demo-defects { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0;
+  justify-self: end; }
+.demo-defects legend { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--fnt); margin-bottom: 6px; }
+.demo-defects label { position: relative; display: inline-flex; align-items: center; gap: 7px;
+  cursor: pointer; font-size: 13px; color: var(--mut); padding: 7px 13px; border-radius: 999px;
+  border: 1px solid var(--hairline); background: var(--tile); transition: .2s; }
+.demo-defects label.is-on { color: var(--txt); border-color: var(--acc-fill);
+  box-shadow: 0 0 0 3px var(--acc-soft); }
+/* The radio fills its pill rather than collapsing to 0x0 with opacity 0. A
+   zero-size control is not clickable in its own right — only the label is —
+   so the pointer target and the accessible control were different things, and
+   a test driver waiting for the input to be actionable waits forever. Full
+   size and transparent keeps the native control, its keyboard behaviour and
+   its hit area all on the same element. */
+.demo-defects input { position: absolute; inset: 0; width: 100%; height: 100%;
+  margin: 0; opacity: 0; cursor: pointer; }
+.demo-defects label:has(input:focus-visible) { outline: 2px solid var(--acc-fill); outline-offset: 2px; }
+.demo-defects:disabled label { opacity: .5; cursor: not-allowed; }
+.demo-blurb { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: var(--fnt); }
+
+.demo-grid { display: grid; gap: 18px; grid-template-columns: 1.05fr .95fr; align-items: start; }
+@media (max-width: 960px) { .demo-grid { grid-template-columns: 1fr; }
+  .demo-controls { grid-template-columns: 1fr; }
+  .demo-defects { justify-self: start; } }
+
+.demo-code { padding: 0; overflow: hidden; }
+.demo-code header { display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 16px; border-bottom: 1px solid var(--hairline); font-size: 12.5px; color: var(--fnt); }
+.demo-state { font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase;
+  padding: 5px 11px; border-radius: 999px; background: var(--track); color: var(--fnt); }
+.demo-state.is-running { background: var(--acc-soft); color: var(--acc); }
+.demo-state.is-passed { background: var(--pass-soft); color: var(--pass); }
+.demo-state.is-failed { background: rgba(200, 40, 60, .12); color: #C8283C; }
+:root[data-theme="dark"] .demo-state.is-failed { color: #FF8FA0; }
+
+.demo-lines { list-style: none; margin: 0; padding: 10px 0; display: grid; }
+.demo-lines li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: baseline;
+  padding: 7px 16px; font-size: 12.5px; color: var(--mut); transition: background .2s, color .2s; }
+.demo-lines .gut { text-align: right; font-size: 11px; color: var(--fnt); font-variant-numeric: tabular-nums; }
+.demo-lines li.is-done { color: var(--txt); }
+.demo-lines li.is-done .gut { color: var(--pass); }
+.demo-lines li.is-here { background: var(--acc-soft); color: var(--txt); }
+.demo-lines li.is-bad { background: rgba(200, 40, 60, .10); color: var(--txt); }
+.demo-lines li.is-bad .gut { color: #C8283C; }
+:root[data-theme="dark"] .demo-lines li.is-bad .gut { color: #FF8FA0; }
+.demo-lines code { white-space: pre-wrap; word-break: break-word; }
+
+.demo-error { margin: 0; padding: 14px 16px; border-top: 1px solid var(--hairline);
+  background: rgba(200, 40, 60, .07); color: var(--txt); font-size: 11.5px; line-height: 1.65;
+  white-space: pre-wrap; }
+
+/* ── the app under test ── */
+.demo-app { display: grid; gap: 14px; }
+.sut { border-radius: 16px; overflow: hidden; border: 1px solid var(--hairline);
+  background: var(--overlay, #fff); box-shadow: var(--sh); }
+.sut-bar { display: flex; align-items: center; gap: 12px; padding: 9px 13px;
+  border-bottom: 1px solid var(--hairline); background: var(--track); }
+.sut-dots { display: flex; gap: 5px; }
+.sut-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--hairline); }
+.sut-url { font-size: 11px; color: var(--fnt); }
+.sut-body { padding: 22px; min-height: 256px; display: grid; align-content: center; }
+
+.sut-form { display: grid; gap: 11px; }
+.sut-form h3, .sut-cart h3, .sut-done h3 { margin: 0 0 4px; font-size: 17px; color: var(--txt); }
+.sut-form label { display: grid; gap: 4px; font-size: 12px; color: var(--fnt);
+  padding: 8px 11px; border-radius: 10px; border: 1px solid var(--hairline);
+  background: var(--tile); transition: box-shadow .2s, border-color .2s; }
+.sut-form label.is-focused { border-color: var(--acc-fill); box-shadow: 0 0 0 3px var(--acc-soft); }
+.sut-form output { font-size: 13.5px; color: var(--txt); }
+/* No opacity: --fnt is tuned to pass against the card, and fading it to 60%
+   dropped the placeholder to 2.9:1. A placeholder is still text people read. */
+.sut-form .ph { color: var(--fnt); font-style: normal; }
+.sut-btn { margin-top: 4px; padding: 10px 16px; border-radius: 10px; border: 0;
+  background: var(--acc-fill); color: #fff; font: 600 13.5px/1 var(--font-body, inherit);
+  cursor: default; transition: box-shadow .2s, opacity .2s; }
+.sut-btn:disabled { opacity: .45; }
+.sut-btn.is-target { box-shadow: 0 0 0 3px var(--acc-soft), 0 0 0 1px var(--acc-fill); }
+.sut-note { margin: 2px 0 0; font-size: 11.5px; color: #C8283C; }
+:root[data-theme="dark"] .sut-note { color: #FF8FA0; }
+
+.sut-wait { display: grid; justify-items: center; gap: 12px; color: var(--fnt); font-size: 13px; }
+.sut-spin { width: 26px; height: 26px; border-radius: 50%;
+  border: 2.5px solid var(--hairline); border-top-color: var(--acc-fill);
+  animation: sut-spin 900ms linear infinite; }
+@keyframes sut-spin { to { transform: rotate(360deg); } }
+
+.sut-cart { display: grid; gap: 9px; }
+.sut-line { display: flex; justify-content: space-between; font-size: 13px; color: var(--mut); }
+.sut-line.is-total { border-top: 1px solid var(--hairline); padding-top: 9px;
+  color: var(--txt); font-weight: 600; }
+
+.sut-done { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.sut-tick { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+  background: var(--pass-soft); color: var(--pass); font-size: 20px; }
+.sut-done p { margin: 0; font-size: 12px; color: var(--fnt); }
+
+.demo-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px;
+  font-size: 12.5px; color: var(--mut); min-height: 92px; }
+.demo-log .ok span { color: var(--pass); }
+.demo-log .bad { color: var(--txt); }
+.demo-log .bad span { color: #C8283C; }
+:root[data-theme="dark"] .demo-log .bad span { color: #FF8FA0; }
+.demo-log .hint { color: var(--fnt); }
+
+.demo-foot { margin: 0; font-size: 13.5px; color: var(--fnt); max-width: 74ch; }
+
+@media (prefers-reduced-motion: reduce) { .sut-spin { animation: none; } }
+
+/* ── the pipeline rail: three stages, in order ── */
+.rail { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rail li { display: flex; align-items: center; gap: 11px; padding: 13px 16px;
+  border-radius: 14px; border: 1px solid var(--hairline); background: var(--tile);
+  transition: border-color .25s, box-shadow .25s, opacity .25s; }
+.rail-n { display: grid; place-items: center; width: 24px; height: 24px; flex: none;
+  border-radius: 50%; font-size: 12px; font-weight: 600;
+  background: var(--track); color: var(--fnt); }
+.rail-t { display: grid; line-height: 1.25; }
+.rail-t strong { font-size: 13.5px; color: var(--txt); font-weight: 600; }
+.rail-t small { font-size: 11px; color: var(--fnt); }
+.rail li.is-running { border-color: var(--acc-fill); box-shadow: 0 0 0 3px var(--acc-soft); }
+.rail li.is-running .rail-n { background: var(--acc-soft); color: var(--acc); }
+.rail li.is-passed .rail-n { background: var(--pass-soft); color: var(--pass); }
+.rail li.is-failed { border-color: #C8283C; }
+.rail li.is-failed .rail-n { background: rgba(200, 40, 60, .14); color: #C8283C; }
+.rail li.is-skipped { opacity: .45; }
+:root[data-theme="dark"] .rail li.is-failed .rail-n { color: #FF8FA0; }
+@media (max-width: 760px) { .rail { grid-template-columns: 1fr; } }
+
+/* each stage's listing; the one being executed is the one in full contrast */
+.demo-block { border-top: 1px solid var(--hairline); opacity: .45; transition: opacity .3s; }
+.demo-block:first-of-type { border-top: 0; }
+.demo-block.is-active { opacity: 1; }
+.demo-blockhead { margin: 0; padding: 11px 16px 3px; font-size: 11px; color: var(--fnt);
+  letter-spacing: .04em; }
+.demo-lines li.is-skip { opacity: .5; }
+
+/* ── API panel: what actually went over the wire ── */
+.sut-body.is-wire, .sut-body.is-ci { align-content: start; }
+.sut-idle { margin: 0; font-size: 12.5px; color: var(--fnt); }
+.wire { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; width: 100%; }
+.wire li { display: grid; grid-template-columns: 46px 1fr auto; gap: 9px; align-items: baseline;
+  padding: 9px 11px; border-radius: 10px; background: var(--tile);
+  border: 1px solid var(--hairline); font-size: 11.5px; }
+.wire-m { font-weight: 600; color: var(--acc); }
+.wire-p { color: var(--txt); overflow: hidden; text-overflow: ellipsis; }
+.wire-s { color: var(--pass); font-weight: 600; }
+.wire-n { grid-column: 2 / -1; font-size: 11px; color: var(--fnt); }
+.wire li.bad { border-color: #C8283C; }
+.wire li.bad .wire-s, .wire li.bad .wire-n { color: #C8283C; }
+:root[data-theme="dark"] .wire li.bad .wire-s,
+:root[data-theme="dark"] .wire li.bad .wire-n { color: #FF8FA0; }
+
+/* ── CI panel ── */
+.jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; width: 100%; }
+.jobs li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center;
+  padding: 10px 12px; border-radius: 10px; background: var(--tile);
+  border: 1px solid var(--hairline); font-size: 12.5px; color: var(--mut); }
+.job-dot { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--track); color: var(--fnt); font-size: 11px; }
+.jobs li.is-ok { color: var(--txt); }
+.jobs li.is-ok .job-dot { background: var(--pass-soft); color: var(--pass); }
+.jobs li.is-skip { opacity: .5; }
+.job-state { font-size: 11px; color: var(--fnt); }
+.ci-blocked { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 12.5px;
+  background: rgba(200, 40, 60, .10); border: 1px solid rgba(200, 40, 60, .3); color: var(--txt); }
+
+/* ── keeping the demo to one screen ──────────────────────
+   The widget is the argument, so it has to be visible all at once. Both
+   columns are a fixed height and scroll internally rather than growing: a run
+   that pushes the page taller as it goes would move the thing you are reading
+   while you read it, and on a laptop the deploy would land below the fold. */
+.demo-grid { align-items: stretch; }
+.demo-code { display: flex; flex-direction: column; max-height: 312px; }
+.demo-scroll { overflow: auto; flex: 1; scrollbar-width: thin; }
+.demo-app { align-content: start; }
+.demo-app .sut { min-height: 0; }
+.demo-app .sut-body { min-height: 162px; padding: 15px; }
+.demo-log { max-height: 84px; overflow: auto; scrollbar-width: thin; min-height: 0; }
+
+/* the controls were a three-row block; at this width they fit on two */
+.demo-controls { padding: 14px 16px; gap: 10px 14px; }
+.demo-blurb { font-size: 12.5px; }
+.rail li { padding: 10px 13px; }
+
+.ci-blocked.is-strip { margin: 0; }
+
+@media (max-width: 960px) {
+  .demo-code { max-height: none; }
+  .demo-scroll { overflow: visible; }
+}
+
+/* ═══════════ BACKDROP MOTION ═══════════
+   Two things move, on very different clocks.
+
+   The mesh breathes: the grid fades between 38% and full over 24s. This is
+   the visible one, and it animates structure rather than colour, which suits
+   a page about test grids better than drifting blobs did.
+
+   The colour turns underneath it: a wide conic gradient rotates once every
+   200 seconds. That is slow enough that you never catch it moving — the page
+   is just a slightly different colour when you come back to it. An earlier
+   pass had this at 150s with far less travel and measured 0.47px over three
+   seconds, which is indistinguishable from static; the number that matters is
+   how far it gets, not how long the loop is.
+
+   Both are opacity and transform only, so they composite and the main thread
+   does nothing. */
+.mesh { animation: bg-grid 24s ease-in-out infinite; }
+@keyframes bg-grid { 0%, 100% { opacity: .38; } 50% { opacity: 1; } }
+
+.wash::after {
+  content: ''; position: absolute; inset: -50%;
+  background: conic-gradient(from 0deg,
+    transparent 0%, var(--blob1) 16%, transparent 36%,
+    var(--blob2) 54%, transparent 74%, var(--blob3) 90%, transparent 100%);
+  opacity: .30; filter: blur(95px);
+  animation: bg-spin 200s linear infinite;
+}
+@keyframes bg-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Both held rather than removed: the mesh keeps its mid opacity and the
+     tint keeps its starting angle, because both are part of how the backdrop
+     looks, not decoration on top of it. */
+  .mesh { animation: none; opacity: .7; }
+  .wash::after { animation: none; }
+}

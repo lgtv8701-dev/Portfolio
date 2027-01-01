@@ -13,6 +13,7 @@ import { Skills } from './pages/Skills';
 import { Experience } from './pages/Experience';
 import { About } from './pages/About';
 import { Contact } from './pages/Contact';
+import { Demo } from './pages/Demo';
 import { NotFound } from './pages/NotFound';
 
 /** New route, top of the page — but never fight a user who linked to an anchor. */
@@ -47,6 +48,7 @@ export function App() {
             <Route path="/experience" element={<Experience />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/demo" element={<Demo />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ErrorBoundary>

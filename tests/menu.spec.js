@@ -21,15 +21,17 @@ test.describe('collapsed navigation', () => {
 
   // Only the page links fold away. The theme toggle and Contact stay on the
   // bar at every width, one tap rather than two.
-  test('the theme toggle and Contact stay on the collapsed bar', async ({ page }) => {
-    await page.setViewportSize(NARROW);
-    await page.goto('/');
+  test('only the brand, the toggle and the hamburger stay on the collapsed bar',
+    async ({ page }) => {
+      await page.setViewportSize(NARROW);
+      await page.goto('/');
 
-    await expect(page.locator('.nav .brand')).toBeVisible();
-    await expect(page.getByTestId('theme-toggle')).toBeVisible();
-    await expect(page.locator('.nav .contact-btn')).toBeVisible();
-    await expect(page.getByTestId('menu-button')).toBeVisible();
-  });
+      await expect(page.locator('.nav .brand')).toBeVisible();
+      await expect(page.getByTestId('theme-toggle')).toBeVisible();
+      await expect(page.getByTestId('menu-button')).toBeVisible();
+      // Contact used to sit out here as a fourth target; it is in the menu now.
+      await expect(page.locator('.nav .contact-btn')).toBeHidden();
+    });
 
   // The résumé was taken off the nav entirely rather than folded into the menu:
   // keeping it there would have meant it existed on a phone and not on a
@@ -69,8 +71,8 @@ test.describe('collapsed navigation', () => {
     for (const label of ['Work', 'Skills', 'Experience', 'About']) {
       await expect(menu.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
-    // Contact is not in here — it never leaves the bar
-    await expect(page.locator('.nav .contact-btn')).toBeVisible();
+    // Contact folds in below the separator, with LinkedIn
+    await expect(menu.getByRole('link', { name: 'Contact', exact: true })).toBeVisible();
   });
 
   test('zooming to 200% still leaves the pages reachable', async ({ page }) => {

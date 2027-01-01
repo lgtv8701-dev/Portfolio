@@ -27,8 +27,14 @@ test.describe('layout', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
-    // the contact button stays on the bar
-    await expect(page.locator('.nav .contact-btn')).toBeVisible();
+
+    // Contact folds into the menu too — the bar keeps only the brand, the
+    // theme toggle and the hamburger.
+    await expect(page.locator('.nav .contact-btn')).toBeHidden();
+    await page.getByTestId('menu-button').click();
+    await expect(
+      page.getByTestId('nav-menu').getByRole('link', { name: 'Contact' }),
+    ).toBeVisible();
   });
 
   test('the hero stacks to one column on mobile', async ({ page }) => {

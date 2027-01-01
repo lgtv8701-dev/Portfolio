@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const PAGES = ['/', '/work', '/work/meta', '/skills', '/experience', '/about', '/contact'];
+const PAGES = ['/', '/work', '/work/meta', '/skills', '/experience', '/about', '/demo', '/contact'];
 
 test.describe('accessibility', () => {
   // An axe scan of these pages takes 1-2s on an idle machine. Under fullyParallel
   // with default workers it is the heaviest thing in the suite — four projects'
-  // worth of browsers plus a backdrop of blurred, continuously animating blobs —
+  // worth of browsers plus a backdrop of blurred, a heavily blurred backdrop —
   // and it has been measured at 35-46s with the machine at load average 52. The
   // default 30s cut it off there four separate times, every one of them a false
   // alarm that re-ran clean in isolation.

@@ -5,7 +5,7 @@ import { Brand } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
 import { profile } from '../data/profile';
 import {
-  IconWork, IconSkills, IconExperience, IconAbout, IconExternal,
+  IconWork, IconSkills, IconExperience, IconAbout, IconDemo, IconContact, IconExternal,
 } from './MenuIcons';
 
 const LINKS = [
@@ -13,6 +13,7 @@ const LINKS = [
   { to: '/skills', label: 'Skills', Icon: IconSkills },
   { to: '/experience', label: 'Experience', Icon: IconExperience },
   { to: '/about', label: 'About', Icon: IconAbout },
+  { to: '/demo', label: 'Demo', Icon: IconDemo },
 ];
 
 /* The menu card groups the links the way the original element does: two short
@@ -57,23 +58,11 @@ export function Nav() {
     <header className="nav" ref={headerRef}>
       <Brand />
 
-      {/* Full width left the name and the links marooned at opposite ends of a
-          very wide bar. This fills the gap with something worth reading rather
-          than padding. It is hidden again below 1180px, where the bar is tight. */}
-      <span className="nav-role">
-        {/* the inner span is the positioning context: an absolute child
-            resolves against the padding box, so without it the copy lands
-            17px off, beside the divider rather than on the text */}
-        <span className="shim">
-          {profile.role}
-          <span className="shim-layer" aria-hidden="true">{profile.role}</span>
-        </span>
-      </span>
 
-      {/* The theme toggle and Contact stay on the bar at every width; only the
-          page links collapse into the menu. The toggle leads the right-hand
-          group, and its auto margin is what pushes that whole group over —
-          everything after it follows. */}
+      {/* The theme toggle stays on the bar at every width; the page links and
+          Contact collapse into the menu below 980px. The toggle leads the
+          right-hand group, and its auto margin is what pushes that whole group
+          over — everything after it follows. */}
       <ThemeToggle />
 
       {/* Shown above 980px. Below that — including at high browser zoom, which
@@ -130,9 +119,18 @@ export function Nav() {
             </Fragment>
           ))}
 
-          {/* the original's accented last group */}
+          {/* The accented last group: the two ways to get in touch. Contact is
+              here rather than on the bar because at 375px the bar was the
+              brand, the toggle, a pill and a hamburger — four targets in a row
+              with nothing between them. */}
           <div className="menu-sep" />
           <ul className="menu-list menu-list-out">
+            <li>
+              <NavLink to="/contact">
+                <IconContact />
+                <span className="menu-label">Contact</span>
+              </NavLink>
+            </li>
             <li>
               <a href={profile.linkedin} target="_blank" rel="noreferrer noopener">
                 <IconExternal />

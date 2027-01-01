@@ -171,9 +171,21 @@ test.describe('liquid metal indicator', () => {
       let stop = false;
       const tick = () => { if (stop) return; out.push(getComputedStyle(el).borderRadius); requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
+
       [...document.querySelectorAll('.filters button')]
         .find(b => b.textContent.trim() === 'Banking')?.click();
-      await new Promise(r => setTimeout(r, 700));
+
+      // The window is tied to the animation, not to a guess. This was a fixed
+      // 700ms wait, which passed alone and failed about one run in ten under
+      // four projects in parallel: the 420ms squash had not started inside the
+      // window, so every sample was the resting radius and "it did flatten"
+      // failed. Waiting for is-moving to arrive and leave makes the sampling
+      // window the animation itself.
+      const frame = () => new Promise(r => requestAnimationFrame(r));
+      const deadline = performance.now() + 6000;
+      while (performance.now() < deadline && !el.classList.contains('is-moving')) await frame();
+      while (performance.now() < deadline && el.classList.contains('is-moving')) await frame();
+      await frame();
       stop = true;
       return out;
     });

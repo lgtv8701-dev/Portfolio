@@ -53,6 +53,10 @@
 
   --txt: #0B0D14;  --mut: #434A5D;  --fnt: #4A5165;
   --acc: #4338CA;  --acc-fill: #4F46E5;  --acc-soft: rgba(79, 70, 229, .08);
+  /* The accent as channels, for glows. These are the literal values the
+     shadows used before they were tokenised: .btn-p and .sigil were never
+     theme-split, so both themes carry the same pair. */
+  --acc-rgb: 79 70 229; --acc-deep-rgb: 40 18 110;
   --pass: #045A40; --pass-soft: rgba(4, 90, 64, .12);
   --track: rgba(9, 12, 24, .07);
   /* The monogram is a brand mark, so it does NOT shift with the theme —
@@ -115,6 +119,10 @@
 
   --txt: #F5F5F7;  --mut: #CDD2DB;  --fnt: #C2C7D3;
   --acc: #A5B4FC;  --acc-fill: #5D5FEA;  --acc-soft: rgba(129, 140, 248, .12);
+  /* The accent as channels, for glows. These are the literal values the
+     shadows used before they were tokenised: .btn-p and .sigil were never
+     theme-split, so both themes carry the same pair. */
+  --acc-rgb: 79 70 229; --acc-deep-rgb: 40 18 110;
   --pass: #34D399; --pass-soft: rgba(52, 211, 153, .12);
   --track: rgba(255, 255, 255, .09);
   --sigil-1: #8A62FF; --sigil-2: #5B3DE8; --sigil-3: #6A2FC9;
