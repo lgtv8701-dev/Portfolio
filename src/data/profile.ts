@@ -26,11 +26,6 @@ export const profile = {
 
   clients: ['Meta — Facebook & Instagram', 'MidChains', 'Bajaj Healthcare', 'Yes Bank'],
 
-  education: {
-    institution: 'Sir M Visvesvaraya Institute of Technology',
-    degree: 'Bachelor of Engineering',
-    period: '2018 — 2022',
-  },
 } as const;
 
 export type Metric = { value: string; label: string; source: string };

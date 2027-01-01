@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const ROUTES = [
   { path: '/',            heading: /Test automation for systems/i, title: /Nikhil Mishra/ },
-  { path: '/work',        heading: /Five clients, four domains/i,  title: /Work/ },
+  { path: '/work',        heading: /Five engagements, five domains/i,  title: /Work/ },
   { path: '/skills',      heading: /Tools I actually ship with/i,  title: /Skills/ },
   { path: '/experience',  heading: /Where I've worked/i,           title: /Experience/ },
   { path: '/about',       heading: /Nikhil Mishra/i,               title: /About/ },

@@ -18,7 +18,7 @@ export function Work() {
       <SectionHead
         as="h1"
         kicker="Selected work"
-        title="Five clients, four domains."
+        title="Five engagements, five domains."
         blurb="Every engagement below is a real delivery. Open one for the context, the constraint and what changed."
       />
 

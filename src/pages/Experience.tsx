@@ -32,15 +32,6 @@ export function Experience() {
               </span>
             </div>
           ))}
-
-          <div className="mat tlrow">
-            <span className="when mono">{profile.education.period}</span>
-            <span>
-              <h2>{profile.education.institution}</h2>
-              <span className="role">{profile.education.degree}</span>
-            </span>
-            <span className="cls" />
-          </div>
         </div>
       </section>
 

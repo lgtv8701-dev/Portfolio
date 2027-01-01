@@ -53,7 +53,7 @@ export function Home() {
       <section id="work">
         <SectionHead
           kicker="Selected work"
-          title="Five clients, four domains."
+          title="Five engagements, five domains."
           blurb="Fintech, social at scale, health insurance and core banking — web and mobile."
           aside={<Link className="tlink" to="/work">All work <ArrowRight /></Link>}
         />

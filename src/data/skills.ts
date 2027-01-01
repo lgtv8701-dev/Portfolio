@@ -21,7 +21,6 @@ export const stackGroups: StackGroup[] = [
       { icon: 'javascript', label: 'JavaScript' },
       { icon: 'typescript', label: 'TypeScript' },
       { icon: 'java',       label: 'Java' },
-      { icon: 'nodejs',     label: 'Node.js' },
       { icon: 'git',        label: 'Git' },
     ],
   },

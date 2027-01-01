@@ -70,7 +70,8 @@ export const projects: Project[] = [
       { value: '100+', label: 'specs' },
       { value: '40%', label: 'faster' },
     ],
-    stack: ['Playwright', 'JavaScript', 'TypeScript', 'Cucumber', 'Azure DevOps', 'Allure', 'GitHub Copilot'],
+    stack: ['Playwright', 'JavaScript', 'TypeScript', 'Playwright API testing', 'Cucumber',
+      'Azure DevOps', 'Allure', 'GitHub Copilot'],
     context:
       'Facebook and Instagram at consumer scale. Test surfaces change constantly, and a suite that ' +
       'breaks on every redesign is worse than no suite, because the team stops trusting it.',
@@ -139,7 +140,7 @@ export const projects: Project[] = [
       { value: 'Grid', label: 'parallel runs' },
       { value: 'TestNG', label: '+ POM' },
     ],
-    stack: ['Java', 'Selenium WebDriver', 'TestNG', 'Maven', 'Jenkins', 'Selenium Grid'],
+    stack: ['Java', 'Selenium WebDriver', 'TestNG', 'Maven', 'POM', 'Jenkins', 'Selenium Grid'],
     context:
       "Bajaj Health Insurance's digital platform, covering policy management and claims — long " +
       'multi-step workflows where a single broken step blocks a customer from being insured.',
