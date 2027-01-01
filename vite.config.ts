@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -235,6 +235,114 @@ function securityHeaders(): Plugin {
  * SITE_URL is not set the build warns rather than failing, because everything
  * else still works without a domain.
  */
+/**
+ * Writes a real HTML file per route, each with its own <head>.
+ *
+ * Social crawlers do not run JavaScript. LinkedIn, X, Slack and WhatsApp fetch
+ * the URL, parse the <head> out of the bytes they get back, and stop. A SPA
+ * answers every path with the same index.html, so every link to this site —
+ * including a specific case study — previewed as the homepage card. Updating
+ * the tags from React is invisible to them; the tags have to already be in the
+ * document served at that path.
+ *
+ * Only the head differs. The body stays the same app shell, so there is no
+ * second rendering path to keep in step with the real one and nothing can go
+ * stale except the copy in scripts/route-meta.mjs, which reads the project
+ * list from the same file the app renders.
+ *
+ * Vercel checks the filesystem before it applies a rewrite, so dist/work/index.html
+ * is served for /work and the SPA fallback in vercel.json never sees it.
+ */
+function prerenderRoutes(): Plugin {
+  const site = (process.env.SITE_URL || process.env.DEPLOY_PRIME_URL || process.env.URL || '')
+    .replace(/\/+$/, '')
+
+  const esc = (v: string) =>
+    v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+  return {
+    name: 'prerender-routes',
+    // No `apply: 'build'`. Build-only plugins are not loaded by `vite preview`,
+    // which is exactly where the parity middleware below has to run. The two
+    // hooks are mode-specific on their own: closeBundle only fires on a build,
+    // configurePreviewServer only on a preview.
+    enforce: 'post',
+
+    /**
+     * `vite preview` rewrites every extensionless path to the root index.html,
+     * so without this it would answer /work with the homepage head and the
+     * prerendering would look broken locally while working in production —
+     * or, worse, look fine locally after someone "fixed" it the wrong way.
+     *
+     * Vercel checks the filesystem before applying a rewrite, which is what
+     * makes the real thing work. This mirrors that one rule, and runs before
+     * Vite's fallback because it is registered in the pre hook.
+     */
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '/').split('?')[0]
+        if (path === '/' || path.includes('.')) return next()
+        const file = resolve('dist', path.replace(/^\/|\/$/g, ''), 'index.html')
+        if (!existsSync(file)) return next()
+        res.setHeader('Content-Type', 'text/html; charset=utf-8')
+        res.end(readFileSync(file))
+      })
+    },
+    async closeBundle() {
+      const outDir = resolve('dist')
+      const shell = readFileSync(resolve(outDir, 'index.html'), 'utf8')
+      const { routeMeta, cardFile } = await import('./scripts/route-meta.mjs')
+
+      for (const r of routeMeta()) {
+        const title = esc(r.title)
+        const desc = esc(r.description)
+
+        // Each swap is checked. A silent miss would ship a page whose card
+        // still says something else, and nobody looks at their own OG tags.
+        const swaps: [RegExp, string][] = [
+          [/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`],
+          [/(<meta name="description" content=")[^"]*(")/, `$1${desc}$2`],
+          [/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`],
+          [/(<meta property="og:description" content=")[^"]*(")/, `$1${desc}$2`],
+          [/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`],
+          [/(<meta name="twitter:description" content=")[^"]*(")/, `$1${desc}$2`],
+        ]
+        // The card image too. Relative if there is no site URL — the build
+        // already warns about that, and a wrong absolute URL is worse than a
+        // relative one.
+        const card = `${site}/${cardFile(r.path)}`
+        swaps.push(
+          [/(<meta property="og:image" content=")[^"]*(")/, `$1${card}$2`],
+          [/(<meta name="twitter:image" content=")[^"]*(")/, `$1${card}$2`],
+          [/(<meta property="og:image:alt" content=")[^"]*(")/, `$1${esc(r.title)}$2`],
+        )
+
+        if (site) {
+          const url = `${site}${r.path}`
+          swaps.push(
+            [/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`],
+            [/(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`],
+          )
+        }
+
+        let html = shell
+        for (const [re, to] of swaps) {
+          if (!re.test(html)) throw new Error(`prerender-routes: no match for ${re} on ${r.path}`)
+          html = html.replace(re, to)
+        }
+
+        if (r.path === '/') {
+          writeFileSync(resolve(outDir, 'index.html'), html)
+          continue
+        }
+        const dir = resolve(outDir, r.path.replace(/^\//, ''))
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(resolve(dir, 'index.html'), html)
+      }
+    },
+  }
+}
+
 function absoluteSocialUrls(): Plugin {
   // Netlify supplies URL and DEPLOY_PRIME_URL, so this needs no configuring;
   // SITE_URL overrides them for a custom domain or a local build.
@@ -280,6 +388,7 @@ export default defineConfig({
     absoluteSocialUrls(),
     wellKnown404(),
     securityHeaders(),
+    prerenderRoutes(),
   ],
   // /api is served by Netlify Functions in production. Locally it is
   // scripts/api-dev.mjs, which mounts the very same handlers — proxied here so

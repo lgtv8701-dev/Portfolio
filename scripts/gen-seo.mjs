@@ -36,7 +36,7 @@ const projects = readFileSync(resolve(root, 'src/data/projects.ts'), 'utf8');
 const slugs = [...projects.matchAll(/slug:\s*'([^']+)'/g)].map(m => m[1]);
 if (!slugs.length) throw new Error('gen-seo: no project slugs found in src/data/projects.ts');
 
-const routes = ['/', '/work', '/skills', '/experience', '/about', '/contact',
+const routes = ['/', '/work', '/skills', '/experience', '/about', '/demo', '/contact',
   ...slugs.map(s => `/work/${s}`)];
 
 const write = (name, body) => {
@@ -101,7 +101,7 @@ written.push(write('llms.txt', [
   `- [Home](${abs('/')}): headline summary and an interactive explainer of how an automated suite runs.`,
   `- [Work](${abs('/work')}): five client case studies, filterable by domain.`,
   `- [Skills](${abs('/skills')}): tools, frameworks and the four areas owned end to end.`,
-  `- [Experience](${abs('/experience')}): roles, clients and education in date order.`,
+  `- [Experience](${abs('/experience')}): roles and clients in date order.`,
   `- [About](${abs('/about')}): background, measured outcomes, awards and certifications.`,
   `- [Contact](${abs('/contact')}): email, phone, LinkedIn and a contact form.`,
   '',
