@@ -1,11 +1,22 @@
 /* fonts are self-hosted: no third-party request */
-@import '@fontsource/inter-tight/500.css';
-@import '@fontsource/inter-tight/600.css';
-@import '@fontsource/inter-tight/700.css';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/ibm-plex-mono/400.css';
+/* latin-* , not the bare weight files. @fontsource's default stylesheet for a
+   weight declares EVERY subset it ships — latin, latin-ext, cyrillic,
+   cyrillic-ext, greek, greek-ext, vietnamese — so seven weights pulled 48
+   woff2 files and 716KB into the build. The site is English; the rest was
+   bytes nobody would ever render.
+
+   Measured both ways on the same page: 7 files and 151KB downloaded, before
+   and after. Identical. unicode-range was already doing the work — a browser
+   never fetches a subset none of the rendered glyphs fall into. So this is a
+   smaller deploy and 41 fewer files on the CDN, NOT a faster first paint. The
+   load win on this site is the unsplit 392KB JS bundle, not the fonts. */
+@import '@fontsource/inter-tight/latin-500.css';
+@import '@fontsource/inter-tight/latin-600.css';
+@import '@fontsource/inter-tight/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
 
 @import 'tailwindcss';
 
